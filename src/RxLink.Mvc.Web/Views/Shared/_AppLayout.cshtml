@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] is string t ? $"{t} — RxLink" : "RxLink")</title>
+    @await Html.PartialAsync("_HeadAssets")
+</head>
+<body class="bg-stone-100 dark:bg-stone-950" style="font-family: 'Outfit', sans-serif;">
+
+    <!-- Fondo overlay mobile -->
+    <div
+        id="sidebar-backdrop"
+        class="fixed inset-0 z-30 hidden bg-stone-950/60 backdrop-blur-sm md:hidden"
+        aria-hidden="true"
+    ></div>
+
+    <div class="flex h-screen flex-col overflow-hidden">
+        @await Component.InvokeAsync("TopBar")
+
+        <div class="flex min-h-0 flex-1">
+            @await Component.InvokeAsync("Sidebar")
+
+            <main class="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8" id="main-content">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/htmx.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

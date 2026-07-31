@@ -1,0 +1,103 @@
+@using RxLink.Mvc.ApiClient.Navigation
+@model RxLink.Mvc.Web.ViewModels.Navigation.SidebarViewModel
+@{
+    var activeModule = Model.Modules.FirstOrDefault(m => m.ModuleCode == Model.ActiveModuleCode);
+}
+
+<!--
+    Aside exterior: solo animación — sin estilos visuales.
+    Mobile  → deslizamiento translateX (overlay fijo).
+    Desktop → colapso de ancho a 0 (en flujo, contenido recortado por overflow-hidden).
+    El estado inicial (abierto en md+, cerrado en mobile) lo aplica site.js al cargar.
+-->
+<aside
+    id="app-sidebar"
+    class="shrink-0 overflow-hidden transition-[width,transform] duration-200 ease-out
+           fixed inset-y-0 left-0 z-40 w-60
+           md:static md:z-auto -translate-x-full md:w-0 md:translate-x-0"
+    aria-label="Navegación lateral"
+>
+    <div class="flex h-full w-60 shrink-0 flex-col border-r border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900">
+
+        <!-- Etiqueta del módulo activo -->
+        <div class="flex shrink-0 items-center border-b border-stone-100 px-4 py-3 dark:border-stone-800">
+            <span id="sidebar-module-label" class="text-xs font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+                @activeModule?.Label
+            </span>
+        </div>
+
+        <!-- Ítems de navegación: una lista por módulo, solo la activa es visible; site.js alterna al hacer clic en la pestaña -->
+        <nav class="flex-1 overflow-y-auto px-2 py-3" aria-label="Secciones del módulo">
+            @if (Model.Modules.Length == 0)
+            {
+                <p class="px-3 py-2 text-sm text-stone-400 dark:text-stone-600">Sin elementos.</p>
+            }
+            else
+            {
+                foreach (var mod in Model.Modules)
+                {
+                    var isActive = mod.ModuleCode == Model.ActiveModuleCode;
+                    <ul data-sidebar-module="@mod.ModuleCode" class="space-y-0.5 @(isActive ? "" : "hidden")">
+                        @foreach (var item in mod.Items.OrderBy(i => i.Order))
+                        {
+                            var active = Model.CurrentPath == item.Path;
+                            <li>
+                                <a
+                                    href="@item.Path"
+                                    class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm
+                                           transition-colors duration-150
+                                           @(active
+                                               ? "bg-teal-50 font-medium text-teal-700 dark:bg-teal-900/40 dark:text-teal-300"
+                                               : "text-stone-600 hover:bg-stone-50 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800/60 dark:hover:text-stone-50")"
+                                    aria-current="@(active ? "page" : null)"
+                                >
+                                    <icon name="@item.Icon" size="18" class="shrink-0" />
+                                    @item.Label
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+        </nav>
+
+        <!-- Info de usuario + cierre de sesión -->
+        <div class="shrink-0 space-y-1 border-t border-stone-100 px-2 py-3 dark:border-stone-800">
+            @if (Model.FullName.Length > 0)
+            {
+                <a
+                    href="/perfil"
+                    class="flex items-center gap-3 rounded-lg bg-stone-50 px-3
+                           py-2.5 transition-colors hover:bg-stone-100
+                           dark:bg-stone-800/60 dark:hover:bg-stone-700/60"
+                    aria-label="Ver mi perfil"
+                >
+                    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full
+                                bg-teal-100 text-xs font-semibold text-teal-700
+                                dark:bg-teal-900 dark:text-teal-300" aria-hidden="true">
+                        @Model.Initials
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium text-stone-900 dark:text-stone-50">@Model.FullName</p>
+                        <p class="truncate text-xs text-stone-500 dark:text-stone-400">@Model.Username</p>
+                    </div>
+                </a>
+            }
+
+            <!-- Cerrar sesión (mobile) -->
+            <form asp-controller="Auth" asp-action="Logout" method="post" class="md:hidden">
+                <button
+                    type="submit"
+                    class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm
+                           text-stone-600 transition-colors duration-150
+                           hover:bg-rose-50 hover:text-rose-700
+                           dark:text-stone-400 dark:hover:bg-rose-900/20 dark:hover:text-rose-400"
+                >
+                    <icon name="arrow-bar-right" size="20" class="shrink-0" />
+                    Cerrar sesión
+                </button>
+            </form>
+        </div>
+
+    </div>
+</aside>

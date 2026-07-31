@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RxLink.Mvc.ApiClient/RxLink.Mvc.ApiClient.csproj" />
+    <Project Path="src/RxLink.Mvc.Web/RxLink.Mvc.Web.csproj" />
+  </Folder>
+</Solution>

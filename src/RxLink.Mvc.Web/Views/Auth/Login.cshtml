@@ -1,0 +1,130 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Iniciar sesión";
+}
+
+<div class="flex min-h-screen" style="font-family: 'Outfit', sans-serif;">
+    <!-- Columna izquierda: branding — oculta en mobile, visible en md+ -->
+    <div class="hidden md:flex md:w-[46%] lg:w-[42%]">
+        <div class="relative flex h-full w-full flex-col justify-between overflow-hidden bg-teal-900 px-10 py-12 lg:px-14 lg:py-14 dark:bg-teal-950">
+
+            <!-- Logotipo -->
+            <div class="relative z-10 space-y-1.5">
+                <div class="flex items-baseline gap-1">
+                    <span style="font-family: 'Instrument Serif', serif;" class="text-4xl leading-none tracking-tight text-teal-300 italic">Rx</span>
+                    <span style="font-family: 'Instrument Serif', serif;" class="text-4xl leading-none tracking-tight text-white">Link</span>
+                </div>
+                <p class="text-sm tracking-wide text-teal-400/80">Sistema clínico de recetas</p>
+            </div>
+
+            <!-- Cita + características -->
+            <div class="relative z-10 space-y-8">
+                <blockquote style="font-family: 'Instrument Serif', serif;" class="text-xl leading-relaxed text-white/75 italic">
+                    "La precisión en la prescripción protege la vida del paciente."
+                </blockquote>
+                <ul class="space-y-3">
+                    <li class="flex items-start gap-3 text-sm leading-relaxed text-teal-200/70">
+                        <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-400/70" aria-hidden="true"></span>
+                        Gestión segura de recetas médicas
+                    </li>
+                    <li class="flex items-start gap-3 text-sm leading-relaxed text-teal-200/70">
+                        <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-400/70" aria-hidden="true"></span>
+                        Control de medicamentos e historial clínico
+                    </li>
+                    <li class="flex items-start gap-3 text-sm leading-relaxed text-teal-200/70">
+                        <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-400/70" aria-hidden="true"></span>
+                        Roles para médicos, enfermeros y administradores
+                    </li>
+                </ul>
+            </div>
+
+            <p class="relative z-10 text-xs text-teal-600/70">
+                &copy; @DateTime.Now.Year RxLink — Uso exclusivo del personal clínico autorizado
+            </p>
+        </div>
+    </div>
+
+    <!-- Columna derecha: formulario -->
+    <div class="flex flex-1 flex-col items-center justify-center bg-stone-50 px-6 py-16 sm:px-10 dark:bg-stone-900">
+
+        <!-- Logotipo mobile -->
+        <div class="mb-10 text-center md:hidden">
+            <div class="flex items-baseline justify-center gap-1">
+                <span style="font-family: 'Instrument Serif', serif;" class="text-4xl leading-none tracking-tight text-teal-600 italic dark:text-teal-400">Rx</span>
+                <span style="font-family: 'Instrument Serif', serif;" class="text-4xl leading-none tracking-tight text-stone-900 dark:text-stone-50">Link</span>
+            </div>
+            <p class="mt-1.5 text-sm text-stone-500 dark:text-stone-400">Sistema clínico de recetas</p>
+        </div>
+
+        <div class="w-full max-w-88">
+            <div class="mb-8">
+                <h1 style="font-family: 'Instrument Serif', serif;" class="mb-1 text-[1.75rem] leading-snug text-stone-900 dark:text-stone-50">
+                    Bienvenido de vuelta
+                </h1>
+                <p class="text-sm text-stone-500 dark:text-stone-400">Ingrese sus credenciales para continuar</p>
+            </div>
+
+            <form asp-controller="Auth" asp-action="Login" method="post" novalidate class="space-y-5">
+                @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                {
+                    <div class="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-900/40 dark:text-rose-300" role="alert" aria-live="polite">
+                        <icon name="alert-triangle" size="16" class="mt-0.5 shrink-0 text-rose-500 dark:text-rose-400" />
+                        <span>@ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage</span>
+                    </div>
+                }
+
+                <div>
+                    <label asp-for="Username" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">Usuario</label>
+                    <div class="relative">
+                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5" aria-hidden="true">
+                            <icon name="user" size="16" class="text-stone-400 dark:text-stone-500" />
+                        </div>
+                        <input asp-for="Username" autocomplete="username" autocapitalize="none" spellcheck="false"
+                               placeholder="Su nombre de usuario"
+                               class="w-full rounded-lg border border-stone-200 bg-white py-2.5 pr-4 pl-10
+                                      text-sm text-stone-900 transition-all duration-150 placeholder:text-stone-400
+                                      focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                                      dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50 dark:placeholder:text-stone-600" />
+                    </div>
+                </div>
+
+                <div>
+                    <label asp-for="Password" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">Contraseña</label>
+                    <div class="relative">
+                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5" aria-hidden="true">
+                            <icon name="lock" size="16" class="text-stone-400 dark:text-stone-500" />
+                        </div>
+                        <input asp-for="Password" type="password" id="password-input" autocomplete="current-password"
+                               placeholder="Su contraseña"
+                               class="w-full rounded-lg border border-stone-200 bg-white py-2.5 pr-11 pl-10
+                                      text-sm text-stone-900 transition-all duration-150 placeholder:text-stone-400
+                                      focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                                      dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50 dark:placeholder:text-stone-600" />
+                        <button type="button" data-toggle-password="password-input"
+                                aria-label="Mostrar contraseña"
+                                class="absolute inset-y-0 right-0 flex items-center pr-3.5 cursor-pointer
+                                       text-stone-400 transition-colors duration-150 hover:text-stone-600
+                                       dark:text-stone-500 dark:hover:text-stone-300">
+                            <icon name="eye" size="16" data-icon="show" />
+                            <icon name="eye-off" size="16" data-icon="hide" class="hidden" />
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit"
+                        class="flex w-full items-center justify-center gap-2 rounded-lg bg-teal-500 px-4 py-2.5
+                               text-sm font-medium text-white transition-all duration-150 hover:bg-teal-600
+                               cursor-pointer focus:ring-2 focus:ring-teal-500 focus:ring-offset-2
+                               focus:ring-offset-stone-50 focus:outline-none active:scale-[0.98]
+                               dark:bg-teal-600 dark:hover:bg-teal-700 dark:focus:ring-offset-stone-900">
+                    Iniciar sesión
+                </button>
+            </form>
+
+            <p class="mt-8 text-center text-xs leading-relaxed text-stone-400 dark:text-stone-600">
+                Acceso exclusivo para personal autorizado de la clínica.
+                <br />Para asistencia técnica, contacte a su administrador.
+            </p>
+        </div>
+    </div>
+</div>

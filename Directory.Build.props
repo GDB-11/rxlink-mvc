@@ -1,0 +1,7 @@
+<Project>
+  <!-- Works around NETSDK1226 on distro-packaged .NET SDKs (e.g. Arch) that ship
+       without framework "prune package" data for the AspNetCore.App shared framework. -->
+  <PropertyGroup>
+    <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
+  </PropertyGroup>
+</Project>

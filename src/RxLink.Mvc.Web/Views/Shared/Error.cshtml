@@ -1,0 +1,19 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+    Layout = "_AuthLayout";
+}
+
+<div class="w-full max-w-md rounded-lg border border-rose-200 bg-white p-6 text-center shadow-sm dark:border-rose-900 dark:bg-stone-900">
+    <h1 class="text-lg font-semibold text-rose-700 dark:text-rose-400">Ocurrió un error</h1>
+    <p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
+        Intente nuevamente. Si el problema persiste, contacte a su administrador.
+    </p>
+
+    @if (Model.ShowRequestId)
+    {
+        <p class="mt-4 text-xs text-stone-400 dark:text-stone-600">
+            Request ID: <code>@Model.RequestId</code>
+        </p>
+    }
+</div>
