@@ -1,0 +1,9 @@
+@model IReadOnlyList<DashboardKpiItem>
+
+@foreach (var kpi in Model)
+{
+    <div class="rounded-xl border border-stone-200 p-4 dark:border-stone-700 @kpi.ColorClass">
+        <p class="text-xs font-medium text-stone-500 dark:text-stone-400">@kpi.Label</p>
+        <p class="mt-1 text-2xl font-semibold text-stone-900 dark:text-stone-50">@kpi.Value</p>
+    </div>
+}

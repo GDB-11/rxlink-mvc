@@ -1,0 +1,105 @@
+@model DoctorDashboardViewModel
+
+@await Html.PartialAsync("_DashboardGreeting", new DashboardGreetingViewModel(Model.FullName))
+
+@if (Model.Error is not null)
+{
+    <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+        @Model.Error
+    </div>
+}
+
+<div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+    @await Html.PartialAsync("_DashboardKpiCard", Model.Kpis)
+</div>
+
+<div class="mb-6 flex flex-wrap gap-3">
+    <a
+        href="/consultas"
+        class="inline-flex items-center gap-2 rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium
+               text-stone-700 transition-colors hover:bg-stone-50
+               dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+    >
+        <icon name="stethoscope" size="16" />
+        Mis consultas
+    </a>
+    <a
+        href="/doctores/@Model.DoctorUserCode/disponibilidad"
+        class="inline-flex items-center gap-2 rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium
+               text-stone-700 transition-colors hover:bg-stone-50
+               dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+    >
+        <icon name="calendar" size="16" />
+        Mi disponibilidad
+    </a>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-2">
+    <section class="rounded-xl border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900">
+        <div class="flex items-center justify-between border-b border-stone-200 px-4 py-3 dark:border-stone-700">
+            <h2 class="text-sm font-semibold text-stone-900 dark:text-stone-50">Agenda de hoy</h2>
+            <a href="/consultas" class="text-xs font-medium text-teal-600 hover:underline dark:text-teal-400">Ver todas</a>
+        </div>
+        @if (Model.TodayAgenda.Count == 0)
+        {
+            <p class="px-4 py-6 text-center text-sm text-stone-500 dark:text-stone-400">No hay citas programadas para hoy.</p>
+        }
+        else
+        {
+            <ul class="divide-y divide-stone-100 dark:divide-stone-800">
+                @foreach (var appt in Model.TodayAgenda)
+                {
+                    <li class="flex items-center justify-between gap-3 px-4 py-3">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="shrink-0 rounded-lg bg-stone-100 px-2 py-1 text-xs font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300">@appt.Time</span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-medium text-stone-900 dark:text-stone-50">@appt.PatientNames @appt.PatientSurnames</p>
+                                <p class="truncate text-xs text-stone-500 dark:text-stone-400">@appt.ConsultationTypeName</p>
+                            </div>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-2">
+                            @await Html.PartialAsync("_AppointmentStatusBadge", appt.StatusName)
+                            @if (appt.StatusName == "Confirmado")
+                            {
+                                <a
+                                    href="/consultas/@appt.AppointmentCode"
+                                    class="rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-medium text-white
+                                           transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700"
+                                >
+                                    Iniciar
+                                </a>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    @if (Model.DraftTotalCount > 0)
+    {
+        <section class="rounded-xl border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900">
+            <div class="border-b border-stone-200 px-4 py-3 dark:border-stone-700">
+                <h2 class="text-sm font-semibold text-stone-900 dark:text-stone-50">Recetas pendientes de firma</h2>
+            </div>
+            <ul class="divide-y divide-stone-100 dark:divide-stone-800">
+                @foreach (var draft in Model.DraftPrescriptions)
+                {
+                    <li class="flex items-center justify-between gap-3 px-4 py-3">
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-medium text-stone-900 dark:text-stone-50">@draft.PatientNames @draft.PatientSurnames</p>
+                            <p class="truncate text-xs text-stone-500 dark:text-stone-400">@draft.DiagnosticDescription &middot; @draft.DetailCount medicamento(s)</p>
+                        </div>
+                        <a href="/pacientes/@draft.PatientCode/perfil" class="shrink-0 text-xs font-medium text-teal-600 hover:underline dark:text-teal-400">Ver receta</a>
+                    </li>
+                }
+            </ul>
+            @if (Model.DraftTotalCount > Model.DraftPrescriptions.Count)
+            {
+                <p class="border-t border-stone-100 px-4 py-2 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400">
+                    +@(Model.DraftTotalCount - Model.DraftPrescriptions.Count) recetas más
+                </p>
+            }
+        </section>
+    }
+</div>

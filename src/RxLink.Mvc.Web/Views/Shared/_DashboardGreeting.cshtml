@@ -1,0 +1,15 @@
+@model DashboardGreetingViewModel
+@{
+    var now = DateTimeOffset.Now;
+}
+
+<div class="mb-6">
+    <h1 class="text-2xl font-semibold text-stone-900 dark:text-stone-50" style="font-family: 'Instrument Serif', serif;">
+        @DashboardGreetingFormatter.Salutation(now), @Model.FullName
+    </h1>
+    <p class="mt-0.5 text-sm text-stone-500 dark:text-stone-400">@DashboardGreetingFormatter.FormattedDate(now)</p>
+    @if (!string.IsNullOrEmpty(Model.Subtitle))
+    {
+        <p class="mt-1 text-sm text-stone-500 dark:text-stone-400">@Model.Subtitle</p>
+    }
+</div>

@@ -1,12 +1,35 @@
 using System.Diagnostics;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RxLink.Mvc.ApiClient;
+using RxLink.Mvc.ApiClient.Appointments;
+using RxLink.Mvc.ApiClient.Auth;
+using RxLink.Mvc.ApiClient.Patients;
+using RxLink.Mvc.ApiClient.Prescriptions;
 using RxLink.Mvc.Web.Models;
+using RxLink.Mvc.Web.ViewModels.Inicio;
 
 namespace RxLink.Mvc.Web.Controllers;
 
 public class HomeController : Controller
 {
+    private const int NursePatientPageSize = 20;
+
+    private readonly IAppointmentApiClient _appointmentApiClient;
+    private readonly IPrescriptionApiClient _prescriptionApiClient;
+    private readonly IPatientApiClient _patientApiClient;
+
+    public HomeController(
+        IAppointmentApiClient appointmentApiClient,
+        IPrescriptionApiClient prescriptionApiClient,
+        IPatientApiClient patientApiClient)
+    {
+        _appointmentApiClient = appointmentApiClient;
+        _prescriptionApiClient = prescriptionApiClient;
+        _patientApiClient = patientApiClient;
+    }
+
     [AllowAnonymous]
     public IActionResult Index()
     {
@@ -17,9 +40,50 @@ public class HomeController : Controller
 
     [Authorize]
     [HttpGet("inicio")]
-    public IActionResult Inicio()
+    public async Task<IActionResult> Inicio()
     {
-        return View();
+        AdminDashboardViewModel? admin = null;
+        DoctorDashboardViewModel? doctor = null;
+        NurseDashboardViewModel? nurse = null;
+
+        if (User.IsInRole("Administrador")) admin = await BuildAdminDashboardAsync();
+        else if (User.IsInRole("Doctor")) doctor = await BuildDoctorDashboardAsync();
+        else if (User.IsInRole("Enfermero")) nurse = await BuildNurseDashboardAsync();
+
+        return View(new InicioViewModel(admin, doctor, nurse));
+    }
+
+    /// <summary>Destino htmx del botón "Confirmar pago" — revalida y devuelve todo el panel de administrador.</summary>
+    [HttpPatch("inicio/pagos/{code:guid}/confirmar")]
+    [Authorize(Roles = "Administrador")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmPayment(Guid code)
+    {
+        string? error = null;
+        try
+        {
+            await _appointmentApiClient.AdminConfirmPaymentAsync(code);
+        }
+        catch (ApiClientException ex)
+        {
+            error = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            error = "Error al confirmar el pago.";
+        }
+
+        var model = await BuildAdminDashboardAsync(error);
+        return PartialView("_AdminDashboard", model);
+    }
+
+    /// <summary>Destino htmx del buscador de pacientes del panel de enfermería.</summary>
+    [HttpGet("inicio/pacientes")]
+    [Authorize(Roles = "Enfermero")]
+    public async Task<IActionResult> PatientSearch(int page = 1, string? search = null)
+    {
+        var model = await BuildPatientSearchAsync(page, search);
+        return PartialView("_NursePatientResults", model);
     }
 
     [AllowAnonymous]
@@ -27,5 +91,158 @@ public class HomeController : Controller
     public IActionResult Error()
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
+
+    private async Task<AdminDashboardViewModel> BuildAdminDashboardAsync(string? confirmError = null)
+    {
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.DateTime);
+        var fullName = User.FindFirst(RxLinkClaimTypes.FullName)?.Value ?? string.Empty;
+        string? error = confirmError;
+        AppointmentResponse[] todayAppointments = [];
+
+        try
+        {
+            var page = await _appointmentApiClient.GetAdminAppointmentsAsync(1, 50, today);
+            todayAppointments = page.Items;
+        }
+        catch (ApiClientException ex)
+        {
+            error = error is null ? ex.Message : $"{error} {ex.Message}";
+        }
+        catch (HttpRequestException)
+        {
+            error ??= "No se pudieron cargar las citas de hoy.";
+        }
+
+        var confirmedToday = todayAppointments.Where(a => a.StatusName == "Confirmado").ToList();
+        var pendingPayments = todayAppointments.Where(a => a.StatusName == "PendientePago").Take(5).ToList();
+
+        var upcomingConfirmed = confirmedToday.ToList();
+        if (upcomingConfirmed.Count < 5)
+        {
+            try
+            {
+                var backfill = await _appointmentApiClient.GetAdminAppointmentsAsync(
+                    1, 5 - upcomingConfirmed.Count, statusName: "Confirmado");
+                foreach (var item in backfill.Items)
+                {
+                    if (upcomingConfirmed.All(a => a.AppointmentCode != item.AppointmentCode))
+                        upcomingConfirmed.Add(item);
+                }
+            }
+            catch (ApiClientException)
+            {
+                // El panel de "próximas citas" simplemente queda más corto — no bloquea el resto del dashboard.
+            }
+            catch (HttpRequestException)
+            {
+            }
+        }
+        upcomingConfirmed = upcomingConfirmed.OrderBy(a => a.ScheduledAt).Take(5).ToList();
+
+        var kpis = new List<DashboardKpiItem>
+        {
+            new("Citas hoy", todayAppointments.Length.ToString(), "bg-teal-50 dark:bg-teal-900/20"),
+            new("Confirmadas", confirmedToday.Count.ToString(), "bg-teal-50 dark:bg-teal-900/20"),
+            new("Pendientes de pago", pendingPayments.Count.ToString(), "bg-amber-50 dark:bg-amber-900/20"),
+            new("Completadas", todayAppointments.Count(a => a.StatusName == "Completado").ToString(), "bg-stone-50 dark:bg-stone-800/40"),
+        };
+
+        return new AdminDashboardViewModel(fullName, kpis, pendingPayments, upcomingConfirmed, error);
+    }
+
+    private async Task<DoctorDashboardViewModel> BuildDoctorDashboardAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.DateTime);
+        var fullName = User.FindFirst(RxLinkClaimTypes.FullName)?.Value ?? string.Empty;
+        var doctorUserCode = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+
+        AppointmentResponse[] agenda = [];
+        IReadOnlyList<DoctorDraftPrescriptionResponse> drafts = [];
+        var errors = new List<string>();
+
+        try
+        {
+            var page = await _appointmentApiClient.GetDoctorAppointmentsAsync(1, 50, today);
+            agenda = page.Items;
+        }
+        catch (ApiClientException ex)
+        {
+            errors.Add(ex.Message);
+        }
+        catch (HttpRequestException)
+        {
+            errors.Add("No se pudo cargar la agenda de hoy.");
+        }
+
+        try
+        {
+            drafts = await _prescriptionApiClient.GetDoctorDraftPrescriptionsAsync();
+        }
+        catch (ApiClientException ex)
+        {
+            errors.Add(ex.Message);
+        }
+        catch (HttpRequestException)
+        {
+            errors.Add("No se pudieron cargar las recetas en borrador.");
+        }
+
+        var kpis = new List<DashboardKpiItem>
+        {
+            new("Confirmadas hoy", agenda.Count(a => a.StatusName == "Confirmado").ToString(), "bg-teal-50 dark:bg-teal-900/20"),
+            new("Completadas hoy", agenda.Count(a => a.StatusName == "Completado").ToString(), "bg-stone-50 dark:bg-stone-800/40"),
+            new(
+                "Recetas en borrador",
+                drafts.Count.ToString(),
+                drafts.Count > 0 ? "bg-amber-50 dark:bg-amber-900/20" : "bg-stone-50 dark:bg-stone-800/40"),
+        };
+
+        return new DoctorDashboardViewModel(
+            fullName,
+            kpis,
+            agenda.OrderBy(a => a.ScheduledAt).ToList(),
+            drafts.Take(3).ToList(),
+            drafts.Count,
+            doctorUserCode,
+            errors.Count > 0 ? string.Join(" ", errors) : null);
+    }
+
+    private async Task<NurseDashboardViewModel> BuildNurseDashboardAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.DateTime);
+        var fullName = User.FindFirst(RxLinkClaimTypes.FullName)?.Value ?? string.Empty;
+        IReadOnlyList<NurseDispensationResponse> dispensations = [];
+        string? error = null;
+
+        try
+        {
+            dispensations = await _prescriptionApiClient.GetNurseDispensationsAsync(today);
+        }
+        catch (ApiClientException ex)
+        {
+            error = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            error = "No se pudieron cargar las dispensaciones de hoy.";
+        }
+
+        var kpis = new List<DashboardKpiItem>
+        {
+            new("Dispensaciones hoy", dispensations.Count.ToString(), "bg-teal-50 dark:bg-teal-900/20"),
+        };
+
+        var emptySearch = new NursePatientSearchViewModel([], 1, NursePatientPageSize, 0, 0, null);
+        return new NurseDashboardViewModel(fullName, kpis, dispensations, emptySearch, error);
+    }
+
+    private async Task<NursePatientSearchViewModel> BuildPatientSearchAsync(int page, string? search)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+            return new NursePatientSearchViewModel([], page, NursePatientPageSize, 0, 0, search);
+
+        var result = await _patientApiClient.GetPageAsync(page, NursePatientPageSize, search);
+        return new NursePatientSearchViewModel(result.Items, result.Page, result.PageSize, result.TotalCount, result.TotalPages, search);
     }
 }

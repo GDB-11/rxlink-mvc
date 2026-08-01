@@ -80,18 +80,23 @@
 })();
 
 (function searchClear() {
-    var input = document.getElementById('specialty-search-input');
-    var clearBtn = document.querySelector('[data-clear-search]');
-    if (!input || !clearBtn) return;
+    // Pairs each [data-clear-search] button with the search input in its .relative
+    // wrapper — works for every search box on the page (especialidades, buscador de
+    // pacientes en enfermería, etc.), not just a single hardcoded id.
+    document.querySelectorAll('[data-clear-search]').forEach(function (clearBtn) {
+        var wrapper = clearBtn.closest('.relative');
+        var input = wrapper ? wrapper.querySelector('input[type="search"]') : null;
+        if (!input) return;
 
-    input.addEventListener('input', function () {
-        clearBtn.style.display = input.value ? 'flex' : 'none';
-    });
+        input.addEventListener('input', function () {
+            clearBtn.style.display = input.value ? 'flex' : 'none';
+        });
 
-    clearBtn.addEventListener('click', function () {
-        input.value = '';
-        clearBtn.style.display = 'none';
-        window.htmx.trigger(input, 'search');
+        clearBtn.addEventListener('click', function () {
+            input.value = '';
+            clearBtn.style.display = 'none';
+            window.htmx.trigger(input, 'search');
+        });
     });
 })();
 

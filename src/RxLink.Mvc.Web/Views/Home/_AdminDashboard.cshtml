@@ -1,0 +1,88 @@
+@model AdminDashboardViewModel
+
+<div id="admin-dashboard">
+    @await Html.PartialAsync("_DashboardGreeting", new DashboardGreetingViewModel(Model.FullName))
+
+    @if (Model.Error is not null)
+    {
+        <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+            @Model.Error
+        </div>
+    }
+
+    <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        @await Html.PartialAsync("_DashboardKpiCard", Model.Kpis)
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-2">
+        <section class="rounded-xl border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900">
+            <div class="flex items-center justify-between border-b border-stone-200 px-4 py-3 dark:border-stone-700">
+                <h2 class="text-sm font-semibold text-stone-900 dark:text-stone-50">Pendientes de pago</h2>
+                <a href="/citas" class="text-xs font-medium text-teal-600 hover:underline dark:text-teal-400">Ver todas</a>
+            </div>
+            @if (Model.PendingPayments.Count == 0)
+            {
+                <p class="px-4 py-6 text-center text-sm text-stone-500 dark:text-stone-400">No hay pagos pendientes.</p>
+            }
+            else
+            {
+                <ul class="divide-y divide-stone-100 dark:divide-stone-800">
+                    @foreach (var appt in Model.PendingPayments)
+                    {
+                        <li class="flex items-center justify-between gap-3 px-4 py-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-medium text-stone-900 dark:text-stone-50">@appt.PatientNames @appt.PatientSurnames</p>
+                                <p class="truncate text-xs text-stone-500 dark:text-stone-400">
+                                    Dr(a). @appt.DoctorNames @appt.DoctorSurnames &middot; @appt.SpecialtyName &middot; @appt.Time
+                                </p>
+                            </div>
+                            <form
+                                hx-patch="@Url.Action("ConfirmPayment", new { code = appt.AppointmentCode })"
+                                hx-target="#admin-dashboard"
+                                hx-swap="outerHTML"
+                                class="shrink-0"
+                            >
+                                @Html.AntiForgeryToken()
+                                <button
+                                    type="submit"
+                                    class="cursor-pointer rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-medium text-white
+                                           transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700"
+                                >
+                                    Confirmar pago
+                                </button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="rounded-xl border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900">
+            <div class="flex items-center justify-between border-b border-stone-200 px-4 py-3 dark:border-stone-700">
+                <h2 class="text-sm font-semibold text-stone-900 dark:text-stone-50">Próximas citas confirmadas</h2>
+                <a href="/citas" class="text-xs font-medium text-teal-600 hover:underline dark:text-teal-400">Ver todas</a>
+            </div>
+            @if (Model.UpcomingConfirmed.Count == 0)
+            {
+                <p class="px-4 py-6 text-center text-sm text-stone-500 dark:text-stone-400">No hay citas confirmadas próximamente.</p>
+            }
+            else
+            {
+                <ul class="divide-y divide-stone-100 dark:divide-stone-800">
+                    @foreach (var appt in Model.UpcomingConfirmed)
+                    {
+                        <li class="flex items-center justify-between gap-3 px-4 py-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-medium text-stone-900 dark:text-stone-50">@appt.PatientNames @appt.PatientSurnames</p>
+                                <p class="truncate text-xs text-stone-500 dark:text-stone-400">
+                                    Dr(a). @appt.DoctorNames @appt.DoctorSurnames &middot; @appt.SpecialtyName &middot; @appt.Date @appt.Time
+                                </p>
+                            </div>
+                            @await Html.PartialAsync("_AppointmentStatusBadge", appt.StatusName)
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+</div>

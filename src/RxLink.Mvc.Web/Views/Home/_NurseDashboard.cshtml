@@ -1,0 +1,83 @@
+@model NurseDashboardViewModel
+
+@await Html.PartialAsync("_DashboardGreeting", new DashboardGreetingViewModel(Model.FullName, "Busca un paciente para gestionar sus recetas"))
+
+@if (Model.Error is not null)
+{
+    <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+        @Model.Error
+    </div>
+}
+
+<div class="mb-6 grid grid-cols-1 gap-3 sm:max-w-xs">
+    @await Html.PartialAsync("_DashboardKpiCard", Model.Kpis)
+</div>
+
+<div class="mb-6">
+    <div class="relative">
+        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+            <icon name="search" size="16" class="text-stone-400" />
+        </div>
+        <input
+            type="search"
+            id="nurse-patient-search-input"
+            name="search"
+            placeholder="Buscar por nombre o expediente…"
+            hx-get="@Url.Action("PatientSearch")"
+            hx-trigger="input changed delay:350ms, search"
+            hx-target="#nurse-patient-results"
+            hx-swap="innerHTML"
+            class="w-full rounded-lg border border-stone-200 bg-white py-2 pl-9 pr-9 text-sm
+                   text-stone-900 placeholder:text-stone-400 transition-colors
+                   focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+                   dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50
+                   dark:placeholder:text-stone-600 dark:focus:border-teal-600"
+        />
+        <button
+            type="button"
+            data-clear-search
+            style="display: none"
+            class="absolute inset-y-0 right-0 flex items-center pr-3
+                   text-stone-400 hover:text-stone-600 cursor-pointer dark:hover:text-stone-300"
+            aria-label="Limpiar búsqueda"
+        >
+            <icon name="x" size="16" />
+        </button>
+    </div>
+
+    <div id="nurse-patient-results" class="mt-4">
+        @await Html.PartialAsync("_NursePatientResults", Model.PatientSearch)
+    </div>
+</div>
+
+<section class="rounded-xl border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900">
+    <div class="border-b border-stone-200 px-4 py-3 dark:border-stone-700">
+        <h2 class="text-sm font-semibold text-stone-900 dark:text-stone-50">Dispensaciones del día</h2>
+    </div>
+    @if (Model.Dispensations.Count == 0)
+    {
+        <p class="px-4 py-6 text-center text-sm text-stone-500 dark:text-stone-400">Aún no hay dispensaciones registradas hoy.</p>
+    }
+    else
+    {
+        <ul class="divide-y divide-stone-100 dark:divide-stone-800">
+            @foreach (var d in Model.Dispensations)
+            {
+                <li class="flex items-center justify-between gap-3 px-4 py-3">
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-medium text-stone-900 dark:text-stone-50">@d.PatientNames @d.PatientSurnames</p>
+                        <p class="truncate text-xs text-stone-500 dark:text-stone-400">@d.DiagnosticDescription &middot; @d.MedicationNames</p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                        <span class="inline-flex items-center rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-medium text-teal-900 dark:bg-teal-900 dark:text-teal-300">
+                            dispensado @d.DispensedAt.ToString("HH:mm")
+                        </span>
+                        <span class="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:bg-stone-700 dark:text-stone-400">
+                            @d.DetailCount med.
+                        </span>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</section>

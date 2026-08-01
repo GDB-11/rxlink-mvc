@@ -1,7 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using RxLink.Mvc.ApiClient.Appointments;
 using RxLink.Mvc.ApiClient.Auth;
 using RxLink.Mvc.ApiClient.Navigation;
+using RxLink.Mvc.ApiClient.Patients;
+using RxLink.Mvc.ApiClient.Prescriptions;
 using RxLink.Mvc.ApiClient.Specialties;
 
 namespace RxLink.Mvc.ApiClient;
@@ -34,6 +37,15 @@ public static class ServiceCollectionExtensions
             .AddHttpMessageHandler<AuthTokenHandler>();
 
         services.AddHttpClient<ISpecialtyApiClient, SpecialtyApiClient>(client => client.BaseAddress = new Uri(baseUrl))
+            .AddHttpMessageHandler<AuthTokenHandler>();
+
+        services.AddHttpClient<IAppointmentApiClient, AppointmentApiClient>(client => client.BaseAddress = new Uri(baseUrl))
+            .AddHttpMessageHandler<AuthTokenHandler>();
+
+        services.AddHttpClient<IPrescriptionApiClient, PrescriptionApiClient>(client => client.BaseAddress = new Uri(baseUrl))
+            .AddHttpMessageHandler<AuthTokenHandler>();
+
+        services.AddHttpClient<IPatientApiClient, PatientApiClient>(client => client.BaseAddress = new Uri(baseUrl))
             .AddHttpMessageHandler<AuthTokenHandler>();
     }
 }
