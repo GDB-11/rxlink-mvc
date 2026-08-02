@@ -1,0 +1,133 @@
+@model MedicationFormModalViewModel
+@{
+    var form = Model.Form;
+}
+
+@Html.AntiForgeryToken()
+<input type="hidden" name="page" value="@Model.Page" />
+<input type="hidden" name="search" value="@Model.Search" />
+@if (form.IsEditMode)
+{
+    <input type="hidden" asp-for="Form.MedicationCode" />
+}
+
+<div class="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-5">
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+    {
+        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+            @ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage
+        </div>
+    }
+
+    <div>
+        <label asp-for="Form.GenericName" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+            Nombre genérico <span class="text-rose-500" aria-hidden="true">*</span>
+        </label>
+        <input
+            asp-for="Form.GenericName"
+            maxlength="200"
+            placeholder="ej. Paracetamol"
+            class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                   placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                   dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                   @(ViewData.ModelState["Form.GenericName"]?.Errors.Count > 0
+                       ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                       : "border-stone-200 bg-white dark:border-stone-700")"
+        />
+        <span asp-validation-for="Form.GenericName" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+    </div>
+
+    <div>
+        <label asp-for="Form.CommercialName" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+            Nombre comercial
+        </label>
+        <input
+            asp-for="Form.CommercialName"
+            maxlength="200"
+            placeholder="ej. Panadol (opcional)"
+            class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                   placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                   dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                   @(ViewData.ModelState["Form.CommercialName"]?.Errors.Count > 0
+                       ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                       : "border-stone-200 bg-white dark:border-stone-700")"
+        />
+        <span asp-validation-for="Form.CommercialName" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+    </div>
+
+    <div>
+        <label asp-for="Form.Concentration" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+            Concentración <span class="text-rose-500" aria-hidden="true">*</span>
+        </label>
+        <input
+            asp-for="Form.Concentration"
+            maxlength="50"
+            placeholder="ej. 500 mg, 5 mg/ml"
+            class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                   placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                   dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                   @(ViewData.ModelState["Form.Concentration"]?.Errors.Count > 0
+                       ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                       : "border-stone-200 bg-white dark:border-stone-700")"
+        />
+        <span asp-validation-for="Form.Concentration" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+    </div>
+
+    <div>
+        <label asp-for="Form.PharmaceuticalFormId" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+            Forma farmacéutica <span class="text-rose-500" aria-hidden="true">*</span>
+        </label>
+        <select
+            asp-for="Form.PharmaceuticalFormId"
+            class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                   focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                   dark:bg-stone-900 dark:text-stone-50
+                   @(ViewData.ModelState["Form.PharmaceuticalFormId"]?.Errors.Count > 0
+                       ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                       : "border-stone-200 bg-white dark:border-stone-700")"
+        >
+            <option value="0">Seleccione una forma farmacéutica</option>
+            @foreach (var item in Model.PharmaceuticalForms)
+            {
+                <option value="@item.Id" selected="@(item.Id == form.PharmaceuticalFormId)">@item.Name</option>
+            }
+        </select>
+        <span asp-validation-for="Form.PharmaceuticalFormId" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+    </div>
+
+    <div>
+        <label asp-for="Form.AdministrationRouteId" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+            Vía de administración <span class="text-rose-500" aria-hidden="true">*</span>
+        </label>
+        <select
+            asp-for="Form.AdministrationRouteId"
+            class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                   focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                   dark:bg-stone-900 dark:text-stone-50
+                   @(ViewData.ModelState["Form.AdministrationRouteId"]?.Errors.Count > 0
+                       ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                       : "border-stone-200 bg-white dark:border-stone-700")"
+        >
+            <option value="0">Seleccione una vía de administración</option>
+            @foreach (var item in Model.AdministrationRoutes)
+            {
+                <option value="@item.Id" selected="@(item.Id == form.AdministrationRouteId)">@item.Name</option>
+            }
+        </select>
+        <span asp-validation-for="Form.AdministrationRouteId" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+    </div>
+</div>
+
+<div class="flex justify-end gap-3 border-t border-stone-200 px-6 py-4 dark:border-stone-700">
+    <button type="button" data-close-modal
+            class="cursor-pointer rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium
+                   text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900
+                   dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-50">
+        Cancelar
+    </button>
+    <button type="submit"
+            class="cursor-pointer rounded-lg bg-teal-500 px-4 py-2 text-sm font-medium text-white
+                   transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700">
+        @(form.IsEditMode ? "Guardar cambios" : "Crear")
+    </button>
+</div>

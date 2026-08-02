@@ -130,3 +130,48 @@
         });
     });
 })();
+
+(function addSlotRows() {
+    // "Agregar slots" modal (disponibilidad de doctores): the form always renders a fixed
+    // number of Slots[i] rows server-side (see DoctorsController.MaxSlotRows) so indices
+    // stay stable for model binding — this just toggles which ones are visible, no
+    // server round-trip needed to add/remove a row.
+    document.body.addEventListener('click', function (e) {
+        var addBtn = e.target.closest('[data-add-slot-row]');
+        if (addBtn) {
+            var container = addBtn.closest('form')?.querySelector('[data-slot-rows]');
+            if (!container) return;
+            var rows = Array.from(container.querySelectorAll('[data-slot-row]'));
+            var visible = rows.filter(function (r) { return r.style.display !== 'none'; });
+            var next = rows[visible.length];
+            if (!next) return;
+
+            var lastDateInput = visible.length ? visible[visible.length - 1].querySelector('input[type="date"]') : null;
+            var nextDateInput = next.querySelector('input[type="date"]');
+            if (lastDateInput && nextDateInput && lastDateInput.value) nextDateInput.value = lastDateInput.value;
+
+            next.style.display = 'flex';
+            updateRemoveButtons(container);
+            return;
+        }
+
+        var removeBtn = e.target.closest('[data-remove-slot-row]');
+        if (removeBtn) {
+            var row = removeBtn.closest('[data-slot-row]');
+            var rowsContainer = removeBtn.closest('[data-slot-rows]');
+            if (!row || !rowsContainer) return;
+
+            row.style.display = 'none';
+            row.querySelectorAll('input, select').forEach(function (el) { el.value = ''; });
+            updateRemoveButtons(rowsContainer);
+        }
+    });
+
+    function updateRemoveButtons(container) {
+        var visible = Array.from(container.querySelectorAll('[data-slot-row]')).filter(function (r) { return r.style.display !== 'none'; });
+        container.querySelectorAll('[data-remove-slot-row]').forEach(function (btn) {
+            var row = btn.closest('[data-slot-row]');
+            btn.classList.toggle('hidden', visible.length <= 1 || row.style.display === 'none');
+        });
+    }
+})();

@@ -1,0 +1,71 @@
+@model DoctorListViewModel
+@{
+    ViewData["Title"] = "Doctores";
+}
+
+<div class="mb-6">
+    <h1 class="text-2xl font-semibold text-stone-900 dark:text-stone-50" style="font-family: 'Instrument Serif', serif;">
+        Doctores
+    </h1>
+    <p class="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+        Directorio de doctores activos
+    </p>
+</div>
+
+<div class="mb-4 flex flex-col gap-3 sm:flex-row">
+    <div class="relative flex-1">
+        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+            <icon name="search" size="16" class="text-stone-400" />
+        </div>
+        <input
+            type="search"
+            id="doctor-search-input"
+            name="search"
+            value="@Model.Search"
+            placeholder="Buscar por nombre…"
+            hx-get="@Url.Action("Table")"
+            hx-trigger="input changed delay:400ms, search"
+            hx-include="#doctor-specialty-filter"
+            hx-target="#doctor-table-container"
+            hx-swap="innerHTML"
+            class="w-full rounded-lg border border-stone-200 bg-white py-2 pl-9 pr-9 text-sm
+                   text-stone-900 placeholder:text-stone-400 transition-colors
+                   focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+                   dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50
+                   dark:placeholder:text-stone-600 dark:focus:border-teal-600"
+        />
+        <button
+            type="button"
+            data-clear-search
+            style="display: @(string.IsNullOrEmpty(Model.Search) ? "none" : "flex")"
+            class="absolute inset-y-0 right-0 items-center pr-3
+                   text-stone-400 hover:text-stone-600 cursor-pointer dark:hover:text-stone-300"
+            aria-label="Limpiar búsqueda"
+        >
+            <icon name="x" size="16" />
+        </button>
+    </div>
+
+    <select
+        id="doctor-specialty-filter"
+        name="specialtyCode"
+        hx-get="@Url.Action("Table")"
+        hx-trigger="change"
+        hx-include="#doctor-search-input"
+        hx-target="#doctor-table-container"
+        hx-swap="innerHTML"
+        class="rounded-lg border border-stone-200 bg-white py-2 px-3.5 text-sm text-stone-900 transition-colors
+               focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+               dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50 dark:focus:border-teal-600"
+    >
+        <option value="">Todas las especialidades</option>
+        @foreach (var specialty in Model.Specialties)
+        {
+            <option value="@specialty.SpecialtyCode" selected="@(specialty.SpecialtyCode == Model.SpecialtyCode)">@specialty.Name</option>
+        }
+    </select>
+</div>
+
+<div id="doctor-table-container">
+    @await Html.PartialAsync("_Table", Model)
+</div>

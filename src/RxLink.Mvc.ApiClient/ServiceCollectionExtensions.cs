@@ -1,11 +1,17 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using RxLink.Mvc.ApiClient.Allergies;
 using RxLink.Mvc.ApiClient.Appointments;
 using RxLink.Mvc.ApiClient.Auth;
+using RxLink.Mvc.ApiClient.Availability;
+using RxLink.Mvc.ApiClient.Lookups;
+using RxLink.Mvc.ApiClient.Medications;
 using RxLink.Mvc.ApiClient.Navigation;
 using RxLink.Mvc.ApiClient.Patients;
 using RxLink.Mvc.ApiClient.Prescriptions;
+using RxLink.Mvc.ApiClient.Profile;
 using RxLink.Mvc.ApiClient.Specialties;
+using RxLink.Mvc.ApiClient.Users;
 
 namespace RxLink.Mvc.ApiClient;
 
@@ -46,6 +52,24 @@ public static class ServiceCollectionExtensions
             .AddHttpMessageHandler<AuthTokenHandler>();
 
         services.AddHttpClient<IPatientApiClient, PatientApiClient>(client => client.BaseAddress = new Uri(baseUrl))
+            .AddHttpMessageHandler<AuthTokenHandler>();
+
+        services.AddHttpClient<IAllergyApiClient, AllergyApiClient>(client => client.BaseAddress = new Uri(baseUrl))
+            .AddHttpMessageHandler<AuthTokenHandler>();
+
+        services.AddHttpClient<IMedicationApiClient, MedicationApiClient>(client => client.BaseAddress = new Uri(baseUrl))
+            .AddHttpMessageHandler<AuthTokenHandler>();
+
+        services.AddHttpClient<ILookupsApiClient, LookupsApiClient>(client => client.BaseAddress = new Uri(baseUrl))
+            .AddHttpMessageHandler<AuthTokenHandler>();
+
+        services.AddHttpClient<IAvailabilityApiClient, AvailabilityApiClient>(client => client.BaseAddress = new Uri(baseUrl))
+            .AddHttpMessageHandler<AuthTokenHandler>();
+
+        services.AddHttpClient<IUserApiClient, UserApiClient>(client => client.BaseAddress = new Uri(baseUrl))
+            .AddHttpMessageHandler<AuthTokenHandler>();
+
+        services.AddHttpClient<IProfileApiClient, ProfileApiClient>(client => client.BaseAddress = new Uri(baseUrl))
             .AddHttpMessageHandler<AuthTokenHandler>();
     }
 }

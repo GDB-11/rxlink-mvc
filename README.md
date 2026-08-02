@@ -133,9 +133,10 @@ htmx round-trip needed, matching the original's behavior exactly.
 3. **Controller**: copy `SpecialtiesController`'s shape — `Index`, `Table`, `Form`,
    `Create`/`Update`, `*Confirm` + the PATCH actions, same `HX-Retarget`/`HX-Trigger`
    pattern in a shared-looking `SaveAsync`/`ToggleStatusAsync` pair.
-4. **Views**: `Views/Configuracion/Allergies/` — `Index`, `_Table`, `_FormModal`,
-   `_<Entity>FormFields`, `_DeactivateConfirmModal`, `_ActivateConfirmModal`. Copy the
-   Especialidades ones and rename/adjust fields.
+4. **Views**: `Views/Allergies/` (matches the *controller* name, not the URL — see the
+   gotcha below) — `Index`, `_Table`, `_FormModal`, `_<Entity>FormFields`,
+   `_DeactivateConfirmModal`, `_ActivateConfirmModal`. Copy the Especialidades ones and
+   rename/adjust fields.
 5. **Icons**: if the nav seed data (`rxlink-db` migrations, `NavigationItem.Icon`)
    references a Tabler icon name not yet in `IconRegistry.Icons`, add it — the body
    markup can be sourced from the `@iconify-json/tabler` npm package's `icons.json`
@@ -147,12 +148,8 @@ htmx round-trip needed, matching the original's behavior exactly.
 - `BrandingPanel`'s decorative `CrossPattern`/`DecorativeRings` background SVGs were
   skipped on the login page — everything else (copy, quote, feature list, logo,
   copyright) is faithful.
-- Only Especialidades has full CRUD; every other route in the nav seed
-  (`rxlink-db` migrations, e.g. `/pacientes`, `/doctores`, `/usuarios`, `/citas`,
-  `/consultas`, `/enfermero/*`, `/perfil`, `/configuracion/{medicamentos,alergias}`)
-  still needs a controller + views following the pattern above.
-- `HomeController.Inicio` is a placeholder landing page, not the real dashboard(s)
-  per role.
+- See `MIGRATION.md` for the current module-by-module migration status and suggested
+  order — don't treat this section as the tracker, it'll go stale.
 
 ## Verified so far
 
