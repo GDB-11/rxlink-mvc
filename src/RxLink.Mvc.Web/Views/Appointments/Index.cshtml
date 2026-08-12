@@ -1,0 +1,78 @@
+@model AppointmentListViewModel
+@{
+    ViewData["Title"] = "Citas";
+}
+
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+        <h1 class="text-2xl font-semibold text-stone-900 dark:text-stone-50" style="font-family: 'Instrument Serif', serif;">
+            Citas
+        </h1>
+        <p class="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+            Gestión de citas del sistema
+        </p>
+    </div>
+
+    <a
+        href="@Url.Action("Nueva")"
+        class="inline-flex cursor-pointer items-center gap-2 self-start rounded-lg bg-teal-500 px-4 py-2
+               text-sm font-medium text-white transition-colors
+               hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700"
+    >
+        <icon name="calendar-plus" size="16" />
+        Nueva cita
+    </a>
+</div>
+
+<!-- Filtros -->
+<div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:max-w-md">
+    <div>
+        <label for="appointment-date-filter" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+            Fecha
+        </label>
+        <input
+            type="date"
+            id="appointment-date-filter"
+            name="date"
+            value="@Model.Date?.ToString("yyyy-MM-dd")"
+            hx-get="@Url.Action("Table")"
+            hx-trigger="change"
+            hx-include="#appointment-status-filter"
+            hx-target="#appointment-table-container"
+            hx-swap="innerHTML"
+            class="w-full rounded-lg border border-stone-200 bg-white px-3.5 py-2.5 text-sm
+                   text-stone-900 transition-colors
+                   focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+                   dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50 dark:focus:border-teal-600"
+        />
+    </div>
+    <div>
+        <label for="appointment-status-filter" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+            Estado
+        </label>
+        <select
+            id="appointment-status-filter"
+            name="statusName"
+            hx-get="@Url.Action("Table")"
+            hx-trigger="change"
+            hx-include="#appointment-date-filter"
+            hx-target="#appointment-table-container"
+            hx-swap="innerHTML"
+            class="w-full rounded-lg border border-stone-200 bg-white px-3.5 py-2.5 text-sm
+                   text-stone-900 transition-colors
+                   focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+                   dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50 dark:focus:border-teal-600"
+        >
+            <option value="" selected="@(string.IsNullOrEmpty(Model.StatusName))">Todas</option>
+            <option value="Confirmado" selected="@(Model.StatusName == "Confirmado")">Confirmado</option>
+            <option value="PendientePago" selected="@(Model.StatusName == "PendientePago")">Pendiente de pago</option>
+            <option value="Completado" selected="@(Model.StatusName == "Completado")">Completado</option>
+            <option value="Cancelado" selected="@(Model.StatusName == "Cancelado")">Cancelado</option>
+            <option value="NoAsistio" selected="@(Model.StatusName == "NoAsistio")">No asistió</option>
+        </select>
+    </div>
+</div>
+
+<div id="appointment-table-container">
+    @await Html.PartialAsync("_Table", Model)
+</div>

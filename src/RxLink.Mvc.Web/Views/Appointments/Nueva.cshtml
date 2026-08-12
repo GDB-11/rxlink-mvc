@@ -1,0 +1,198 @@
+@model NewAppointmentViewModel
+@{
+    ViewData["Title"] = "Nueva cita";
+    var form = Model.Form;
+}
+
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+        <h1 class="text-2xl font-semibold text-stone-900 dark:text-stone-50" style="font-family: 'Instrument Serif', serif;">
+            Nueva cita
+        </h1>
+        <p class="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+            Registra una cita para un paciente
+        </p>
+    </div>
+
+    <a
+        href="@Url.Action("Index")"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-200 px-4 py-2
+               text-sm font-medium text-stone-600 transition-colors
+               hover:bg-stone-50 hover:text-stone-900
+               dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-50"
+    >
+        <icon name="chevron-left" size="16" />
+        Volver a citas
+    </a>
+</div>
+
+@if (Model.Error is not null)
+{
+    <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+        @Model.Error
+    </div>
+}
+
+<form asp-action="Create" method="post" class="max-w-2xl space-y-6">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Form.PatientCode" id="new-appointment-patient-code" value="@form.PatientCode" />
+    <input type="hidden" name="Form.PatientDisplayName" id="new-appointment-patient-name" value="@form.PatientDisplayName" />
+
+    <!-- Paciente -->
+    <section class="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-700 dark:bg-stone-900">
+        <h2 class="mb-3 text-sm font-semibold text-stone-900 dark:text-stone-50">Paciente</h2>
+
+        <div id="selected-patient-empty" class="@(string.IsNullOrEmpty(form.PatientDisplayName) ? "" : "hidden")">
+            <div class="relative">
+                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                    <icon name="search" size="16" class="text-stone-400" />
+                </div>
+                <input
+                    type="search"
+                    id="new-appointment-patient-search"
+                    name="search"
+                    placeholder="Buscar paciente por nombre o expediente…"
+                    hx-get="@Url.Action("PatientSearch")"
+                    hx-trigger="input changed delay:350ms, search"
+                    hx-target="#new-appointment-patient-results"
+                    hx-swap="innerHTML"
+                    class="w-full rounded-lg border py-2.5 pl-9 pr-9 text-sm text-stone-900 transition-colors
+                           placeholder:text-stone-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+                           dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                           @(ViewData.ModelState["Form.PatientCode"]?.Errors.Count > 0
+                               ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                               : "border-stone-200 bg-white dark:border-stone-700")"
+                />
+            </div>
+            <div id="new-appointment-patient-results" class="mt-3">
+                @await Html.PartialAsync("_PatientResults", Model.PatientSearch)
+            </div>
+        </div>
+
+        <div id="selected-patient-display" class="@(string.IsNullOrEmpty(form.PatientDisplayName) ? "hidden" : "")">
+            <div class="flex items-center justify-between gap-3 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 dark:border-teal-900 dark:bg-teal-900/20">
+                <div class="flex min-w-0 items-center gap-2">
+                    <icon name="user" size="16" class="shrink-0 text-teal-600 dark:text-teal-400" />
+                    <p id="selected-patient-label" class="truncate text-sm font-medium text-stone-900 dark:text-stone-50">@form.PatientDisplayName</p>
+                </div>
+                <button
+                    type="button"
+                    data-clear-patient
+                    class="cursor-pointer shrink-0 text-xs font-medium text-teal-600 hover:underline dark:text-teal-400"
+                >
+                    Cambiar
+                </button>
+            </div>
+        </div>
+        <span asp-validation-for="Form.PatientCode" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+    </section>
+
+    <!-- Médico -->
+    <section class="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-700 dark:bg-stone-900">
+        <label for="doctor-select" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+            Médico <span class="text-rose-500" aria-hidden="true">*</span>
+        </label>
+        <select
+            name="Form.DoctorCode"
+            id="doctor-select"
+            hx-get="@Url.Action("Fechas")"
+            hx-trigger="change"
+            hx-target="#date-select-container"
+            hx-swap="innerHTML"
+            class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                   focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                   dark:bg-stone-900 dark:text-stone-50
+                   @(ViewData.ModelState["Form.DoctorCode"]?.Errors.Count > 0
+                       ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                       : "border-stone-200 bg-white dark:border-stone-700")"
+        >
+            <option value="">Seleccione el médico…</option>
+            @foreach (var doctor in Model.Doctors)
+            {
+                <option value="@doctor.UserCode" selected="@(doctor.UserCode == form.DoctorCode)">
+                    @doctor.Names @doctor.Surnames@(string.IsNullOrEmpty(doctor.SpecialtyName) ? "" : $" — {doctor.SpecialtyName}")
+                </option>
+            }
+        </select>
+        <span asp-validation-for="Form.DoctorCode" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+    </section>
+
+    <!-- Fecha -->
+    <section class="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-700 dark:bg-stone-900">
+        <label for="date-select" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+            Fecha <span class="text-rose-500" aria-hidden="true">*</span>
+        </label>
+        <div id="date-select-container">
+            @await Html.PartialAsync("_AvailableDates", Model.Dates ?? new AvailableDatesViewModel(null, form.Date))
+        </div>
+        <span asp-validation-for="Form.Date" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+    </section>
+
+    <!-- Horario -->
+    <section class="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-700 dark:bg-stone-900">
+        <label for="slot-select" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+            Horario <span class="text-rose-500" aria-hidden="true">*</span>
+        </label>
+        <div id="slot-select-container">
+            @if (Model.Slots?.Data is not null)
+            {
+                @await Html.PartialAsync("_AvailableSlots", Model.Slots)
+            }
+            else
+            {
+                <select name="Form.AvailabilityCode" id="slot-select" disabled
+                        class="w-full rounded-lg border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50">
+                    <option value="">Primero seleccione la fecha</option>
+                </select>
+                @if (Model.Slots?.Error is not null)
+                {
+                    <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">@Model.Slots.Error</p>
+                }
+            }
+        </div>
+        <span asp-validation-for="Form.AvailabilityCode" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+    </section>
+
+    <!-- Tipo de consulta -->
+    <section class="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-700 dark:bg-stone-900">
+        <label for="consultation-type-select" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+            Tipo de consulta <span class="text-rose-500" aria-hidden="true">*</span>
+        </label>
+        <select
+            name="Form.ConsultationTypeCode"
+            id="consultation-type-select"
+            class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                   focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                   dark:bg-stone-900 dark:text-stone-50
+                   @(ViewData.ModelState["Form.ConsultationTypeCode"]?.Errors.Count > 0
+                       ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                       : "border-stone-200 bg-white dark:border-stone-700")"
+        >
+            <option value="">Seleccione el tipo de consulta…</option>
+            @foreach (var type in Model.ConsultationTypes)
+            {
+                <option value="@type.Code" selected="@(type.Code == form.ConsultationTypeCode?.ToString())">@type.Name</option>
+            }
+        </select>
+        <span asp-validation-for="Form.ConsultationTypeCode" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+    </section>
+
+    <div class="flex justify-end gap-3">
+        <a
+            href="@Url.Action("Index")"
+            class="inline-flex cursor-pointer items-center rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium
+                   text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900
+                   dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-50"
+        >
+            Cancelar
+        </a>
+        <button
+            type="submit"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-teal-500 px-4 py-2 text-sm font-medium
+                   text-white transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700"
+        >
+            <icon name="calendar-plus" size="16" />
+            Crear cita
+        </button>
+    </div>
+</form>

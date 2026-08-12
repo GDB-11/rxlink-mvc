@@ -39,6 +39,9 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Sesión de la API expirada (401 sin poder refrescar) → redirigir a /login en vez de 500.
+app.UseMiddleware<SessionExpiredMiddleware>();
+
 app.MapStaticAssets();
 
 app.MapControllerRoute(

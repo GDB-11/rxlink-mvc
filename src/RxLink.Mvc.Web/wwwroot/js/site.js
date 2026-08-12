@@ -131,6 +131,43 @@
     });
 })();
 
+(function selectPatient() {
+    // "Nueva cita": el botón "Seleccionar" de los resultados de pacientes guarda el
+    // PatientCode en un campo oculto del form y muestra la ficha del paciente elegido.
+    document.body.addEventListener('click', function (e) {
+        var selectBtn = e.target.closest('[data-select-patient]');
+        if (selectBtn) {
+            var code = selectBtn.getAttribute('data-patient-code');
+            var name = selectBtn.getAttribute('data-patient-name');
+            var hidden = document.getElementById('new-appointment-patient-code');
+            var nameHidden = document.getElementById('new-appointment-patient-name');
+            var label = document.getElementById('selected-patient-label');
+            var chip = document.getElementById('selected-patient-display');
+            var empty = document.getElementById('selected-patient-empty');
+            var results = document.getElementById('new-appointment-patient-results');
+            if (hidden) hidden.value = code;
+            if (nameHidden) nameHidden.value = name;
+            if (label) label.textContent = name;
+            if (chip) chip.classList.remove('hidden');
+            if (empty) empty.classList.add('hidden');
+            if (results) results.innerHTML = '';
+            return;
+        }
+
+        var clearBtn = e.target.closest('[data-clear-patient]');
+        if (clearBtn) {
+            var hidden = document.getElementById('new-appointment-patient-code');
+            var nameHidden = document.getElementById('new-appointment-patient-name');
+            var chip = document.getElementById('selected-patient-display');
+            var empty = document.getElementById('selected-patient-empty');
+            if (hidden) hidden.value = '';
+            if (nameHidden) nameHidden.value = '';
+            if (chip) chip.classList.add('hidden');
+            if (empty) empty.classList.remove('hidden');
+        }
+    });
+})();
+
 (function addSlotRows() {
     // "Agregar slots" modal (disponibilidad de doctores): the form always renders a fixed
     // number of Slots[i] rows server-side (see DoctorsController.MaxSlotRows) so indices

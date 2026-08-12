@@ -26,6 +26,34 @@ public sealed class AppointmentApiClient : IAppointmentApiClient
         await response.EnsureApiSuccessAsync(ct);
     }
 
+    public async Task<IReadOnlyList<ConsultationTypeItem>> GetConsultationTypesAsync(CancellationToken ct = default)
+    {
+        var response = await _httpClient.GetAsync("/api/consultationtype", ct);
+        await response.EnsureApiSuccessAsync(ct);
+        return (await response.Content.ReadFromJsonAsync<ConsultationTypeItem[]>(RxLinkJsonOptions.Default, ct))!;
+    }
+
+    public async Task<AvailableDatesResponse> GetAvailableDatesAsync(Guid doctorCode, CancellationToken ct = default)
+    {
+        var response = await _httpClient.GetAsync($"/api/doctor/{doctorCode}/available-dates", ct);
+        await response.EnsureApiSuccessAsync(ct);
+        return (await response.Content.ReadFromJsonAsync<AvailableDatesResponse>(RxLinkJsonOptions.Default, ct))!;
+    }
+
+    public async Task<AvailableSlotsResponse> GetAvailableSlotsAsync(Guid doctorCode, DateOnly date, CancellationToken ct = default)
+    {
+        var response = await _httpClient.GetAsync($"/api/doctor/{doctorCode}/available-slots?date={date:yyyy-MM-dd}", ct);
+        await response.EnsureApiSuccessAsync(ct);
+        return (await response.Content.ReadFromJsonAsync<AvailableSlotsResponse>(RxLinkJsonOptions.Default, ct))!;
+    }
+
+    public async Task<AppointmentResponse> CreateAsync(CreateAppointmentRequest request, CancellationToken ct = default)
+    {
+        var response = await _httpClient.PostAsJsonAsync("/api/admin/appointment", request, RxLinkJsonOptions.Default, ct);
+        await response.EnsureApiSuccessAsync(ct);
+        return (await response.Content.ReadFromJsonAsync<AppointmentResponse>(RxLinkJsonOptions.Default, ct))!;
+    }
+
     private async Task<AppointmentPageResponse> GetPageAsync(
         string path, int page, int pageSize, DateOnly? date, string? statusName, CancellationToken ct)
     {

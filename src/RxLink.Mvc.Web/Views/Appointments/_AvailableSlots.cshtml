@@ -1,0 +1,41 @@
+@model AvailableSlotsViewModel
+
+@if (Model.Error is not null)
+{
+    <select name="Form.AvailabilityCode" id="slot-select" disabled
+            class="w-full rounded-lg border border-rose-500 bg-rose-50 px-3.5 py-2.5 text-sm text-stone-900 dark:border-rose-500 dark:bg-rose-950/30 dark:text-stone-50">
+        <option value="">No se pudieron cargar los horarios</option>
+    </select>
+    <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">@Model.Error</p>
+}
+else if (Model.Data is null)
+{
+    <select name="Form.AvailabilityCode" id="slot-select" disabled
+            class="w-full rounded-lg border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50">
+        <option value="">Primero seleccione la fecha</option>
+    </select>
+}
+else if (Model.Data.Slots.Length == 0)
+{
+    <select name="Form.AvailabilityCode" id="slot-select" disabled
+            class="w-full rounded-lg border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50">
+        <option value="">No hay horarios disponibles</option>
+    </select>
+}
+else
+{
+    <select
+        name="Form.AvailabilityCode"
+        id="slot-select"
+        class="w-full rounded-lg border border-stone-200 bg-white px-3.5 py-2.5 text-sm
+               text-stone-900 transition-colors
+               focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+               dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50 dark:focus:border-teal-600"
+    >
+        <option value="">Seleccione el horario…</option>
+        @foreach (var slot in Model.Data.Slots)
+        {
+            <option value="@slot.AvailabilityCode" selected="@(slot.AvailabilityCode == Model.SelectedAvailabilityCode)">@slot.Time</option>
+        }
+    </select>
+}
