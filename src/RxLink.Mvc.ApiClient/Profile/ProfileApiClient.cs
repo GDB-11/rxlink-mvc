@@ -18,4 +18,10 @@ public sealed class ProfileApiClient : IProfileApiClient
         await response.EnsureApiSuccessAsync(ct);
         return (await response.Content.ReadFromJsonAsync<MyProfileResponse>(RxLinkJsonOptions.Default, ct))!;
     }
+
+    public async Task ChangePasswordAsync(ChangePasswordRequestBody body, CancellationToken ct = default)
+    {
+        var response = await _httpClient.PatchAsJsonAsync("/api/profile/password", body, RxLinkJsonOptions.Default, ct);
+        await response.EnsureApiSuccessAsync(ct);
+    }
 }

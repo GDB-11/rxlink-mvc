@@ -150,7 +150,9 @@
             var nextDateInput = next.querySelector('input[type="date"]');
             if (lastDateInput && nextDateInput && lastDateInput.value) nextDateInput.value = lastDateInput.value;
 
-            next.style.display = 'flex';
+            // Vacía el estilo inline en vez de fijar 'flex': deja que la clase propia de la
+            // fila (distinta entre el modal de slots y el de líneas de receta) decida el layout.
+            next.style.display = '';
             updateRemoveButtons(container);
             return;
         }
@@ -174,4 +176,35 @@
             btn.classList.toggle('hidden', visible.length <= 1 || row.style.display === 'none');
         });
     }
+})();
+
+(function togglePanel() {
+    // Expand/collapse toggle for prescription detail panels (perfil médico del paciente).
+    // htmx (hx-trigger="click once") fetches the panel content only on the first click;
+    // this listener just toggles visibility on every click, including the first.
+    document.body.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-toggle-panel]');
+        if (!btn) return;
+        var panel = document.getElementById(btn.getAttribute('data-toggle-panel'));
+        if (!panel) return;
+        panel.classList.toggle('hidden');
+        var chevron = btn.querySelector('[data-chevron]');
+        if (chevron) chevron.classList.toggle('rotate-180');
+    });
+})();
+
+(function medicationDefaults() {
+    // Recetas (perfil médico del paciente): al elegir un medicamento, autocompleta la
+    // dosis y vía de administración por defecto de esa línea (mismos data-* del <option>).
+    document.body.addEventListener('change', function (e) {
+        var select = e.target.closest('[data-medication-select]');
+        if (!select) return;
+        var option = select.options[select.selectedIndex];
+        var row = select.closest('[data-slot-row]');
+        if (!row || !option) return;
+        var doseInput = row.querySelector('[data-dose-input]');
+        var routeSelect = row.querySelector('[data-route-select]');
+        if (doseInput && option.dataset.defaultDose) doseInput.value = option.dataset.defaultDose;
+        if (routeSelect && option.dataset.defaultRoute) routeSelect.value = option.dataset.defaultRoute;
+    });
 })();

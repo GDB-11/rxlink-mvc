@@ -1,0 +1,51 @@
+@model AllergyPickerViewModel
+
+<div id="allergy-picker">
+    @if (Model.SelectedAllergyCode is Guid code)
+    {
+        <input type="hidden" name="Form.AllergyCode" value="@code" />
+        <input type="hidden" name="Form.AllergyName" value="@Model.SelectedAllergyName" />
+        <div class="relative">
+            <input
+                type="text"
+                value="@Model.SelectedAllergyName"
+                readonly
+                class="w-full rounded-lg border border-stone-200 bg-white py-2 pl-3 pr-9 text-sm
+                       text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50"
+            />
+            <button
+                type="button"
+                hx-get="@Url.Action("AllergyClear", new { code = Model.PatientCode })"
+                hx-target="#allergy-picker"
+                hx-swap="outerHTML"
+                class="absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3
+                       text-stone-400 hover:text-stone-600 dark:hover:text-stone-300"
+                aria-label="Quitar alergia seleccionada"
+            >
+                <icon name="x" size="14" />
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="relative">
+            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                <icon name="search" size="16" class="text-stone-400" />
+            </div>
+            <input
+                type="search"
+                autocomplete="off"
+                placeholder="Buscar alergia…"
+                hx-get="@Url.Action("AllergySearch", new { code = Model.PatientCode })"
+                hx-trigger="input changed delay:350ms, search"
+                hx-target="#allergy-picker-results"
+                hx-swap="innerHTML"
+                class="w-full rounded-lg border border-stone-200 bg-white py-2 pl-9 pr-3 text-sm
+                       text-stone-900 placeholder:text-stone-400 transition-colors
+                       focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+                       dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600"
+            />
+        </div>
+        <div id="allergy-picker-results" class="relative"></div>
+    }
+</div>

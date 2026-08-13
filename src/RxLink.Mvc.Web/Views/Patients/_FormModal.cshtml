@@ -1,0 +1,52 @@
+@model PatientFormModalViewModel
+
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm"
+     aria-modal="true" role="dialog" aria-labelledby="patient-form-title">
+    <div class="w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-xl dark:bg-stone-800">
+
+        <div class="border-b border-stone-200 px-6 py-4 dark:border-stone-700">
+            <h2 id="patient-form-title" class="text-base font-semibold text-stone-900 dark:text-stone-50">
+                Nuevo paciente
+            </h2>
+        </div>
+
+        <form hx-post="@Url.Action("Create")" hx-target="#patient-table-container" hx-swap="innerHTML">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="page" value="@Model.Page" />
+            <input type="hidden" name="search" value="@Model.Search" />
+
+            <div class="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-5">
+                @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                {
+                    <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+                        @ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage
+                    </div>
+                }
+
+                <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">Persona</p>
+                @await Html.PartialAsync("_PersonPicker", Model.Picker)
+
+                <div class="mt-2 flex items-start gap-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 dark:border-stone-700 dark:bg-stone-800/50">
+                    <icon name="alert-triangle" size="14" class="mt-0.5 shrink-0 text-stone-400" />
+                    <p class="text-xs text-stone-500 dark:text-stone-400">
+                        Las alergias se registran después de crear el paciente, desde su perfil médico.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 border-t border-stone-200 px-6 py-4 dark:border-stone-700">
+                <button type="button" data-close-modal
+                        class="cursor-pointer rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium
+                               text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900
+                               dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-50">
+                    Cancelar
+                </button>
+                <button type="submit"
+                        class="cursor-pointer rounded-lg bg-teal-500 px-4 py-2 text-sm font-medium text-white
+                               transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700">
+                    Registrar paciente
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

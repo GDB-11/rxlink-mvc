@@ -1,0 +1,31 @@
+@model PersonPickerViewModel
+
+@if (Model.Results.Count > 0)
+{
+    <ul class="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-stone-200 bg-white shadow-lg dark:border-stone-700 dark:bg-stone-800">
+        @foreach (var p in Model.Results)
+        {
+            <li>
+                <button
+                    type="button"
+                    hx-get="@Url.Action("PersonSelect", "Users", new { personCode = p.PersonCode, names = p.Names, surnames = p.Surnames, documentSummary = p.DocumentSummary })"
+                    hx-target="#person-picker"
+                    hx-swap="outerHTML"
+                    class="w-full cursor-pointer px-4 py-2.5 text-left transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/30"
+                >
+                    <p class="text-sm font-medium text-stone-900 dark:text-stone-50">@p.Surnames, @p.Names</p>
+                    <p class="mt-0.5 text-xs text-stone-500 dark:text-stone-400">@p.DocumentSummary</p>
+                </button>
+            </li>
+        }
+    </ul>
+}
+else if (Model.NoResults)
+{
+    <div class="mt-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 dark:border-amber-800 dark:bg-amber-900/20">
+        <icon name="alert-triangle" size="15" class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+        <p class="text-xs text-amber-700 dark:text-amber-300">
+            No se encontró ninguna persona con ese criterio. Regístrela primero en <strong>Personas</strong>.
+        </p>
+    </div>
+}

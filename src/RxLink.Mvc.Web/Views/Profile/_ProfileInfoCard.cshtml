@@ -1,0 +1,100 @@
+@model ProfileViewModel
+@{
+    var data = Model.Data!;
+}
+
+<div class="space-y-6">
+
+    <!-- Avatar + nombre -->
+    <div class="flex items-center gap-4">
+        <div
+            class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full
+                   bg-teal-100 text-2xl font-semibold text-teal-700
+                   dark:bg-teal-900 dark:text-teal-300"
+            aria-hidden="true"
+        >
+            @Model.Initials
+        </div>
+        <div>
+            <h2 class="text-xl font-semibold text-stone-900 dark:text-stone-50">
+                @data.Names @data.Surnames
+            </h2>
+            <p class="text-sm text-stone-500 dark:text-stone-400">@data.RoleName</p>
+        </div>
+    </div>
+
+    <!-- Cuenta -->
+    <section>
+        <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+            Cuenta
+        </h3>
+        <dl class="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white dark:divide-stone-700 dark:border-stone-700 dark:bg-stone-800">
+            <div class="flex items-center gap-4 px-4 py-3">
+                <dt class="w-36 shrink-0 text-sm text-stone-500 dark:text-stone-400">Usuario</dt>
+                <dd class="text-sm font-medium text-stone-900 dark:text-stone-50">@data.Username</dd>
+            </div>
+            <div class="flex items-center gap-4 px-4 py-3">
+                <dt class="w-36 shrink-0 text-sm text-stone-500 dark:text-stone-400">Correo</dt>
+                <dd class="text-sm font-medium text-stone-900 dark:text-stone-50">@data.Email</dd>
+            </div>
+            <div class="flex items-center gap-4 px-4 py-3">
+                <dt class="w-36 shrink-0 text-sm text-stone-500 dark:text-stone-400">Rol</dt>
+                <dd class="text-sm font-medium text-stone-900 dark:text-stone-50">@data.RoleName</dd>
+            </div>
+            @if (!string.IsNullOrEmpty(data.SpecialtyName))
+            {
+                <div class="flex items-center gap-4 px-4 py-3">
+                    <dt class="w-36 shrink-0 text-sm text-stone-500 dark:text-stone-400">Especialidad</dt>
+                    <dd class="text-sm font-medium text-stone-900 dark:text-stone-50">@data.SpecialtyName</dd>
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(data.LicenseNumber))
+            {
+                <div class="flex items-center gap-4 px-4 py-3">
+                    <dt class="w-36 shrink-0 text-sm text-stone-500 dark:text-stone-400">N.º licencia</dt>
+                    <dd class="text-sm font-medium text-stone-900 dark:text-stone-50">@data.LicenseNumber</dd>
+                </div>
+            }
+            <div class="flex items-center gap-4 px-4 py-3">
+                <dt class="w-36 shrink-0 text-sm text-stone-500 dark:text-stone-400">Miembro desde</dt>
+                <dd class="text-sm text-stone-900 dark:text-stone-50">@(Model.MemberSinceLabel ?? "—")</dd>
+            </div>
+        </dl>
+    </section>
+
+    <!-- Datos personales -->
+    <section>
+        <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+            Datos personales
+        </h3>
+        <dl class="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white dark:divide-stone-700 dark:border-stone-700 dark:bg-stone-800">
+            <div class="flex items-center gap-4 px-4 py-3">
+                <dt class="w-36 shrink-0 text-sm text-stone-500 dark:text-stone-400">Sexo</dt>
+                <dd class="text-sm font-medium text-stone-900 dark:text-stone-50">@data.SexName</dd>
+            </div>
+            <div class="flex items-center gap-4 px-4 py-3">
+                <dt class="w-36 shrink-0 text-sm text-stone-500 dark:text-stone-400">Teléfono</dt>
+                <dd class="text-sm font-medium text-stone-900 dark:text-stone-50">@data.Phone</dd>
+            </div>
+            @if (!string.IsNullOrEmpty(data.AlternativePhone))
+            {
+                <div class="flex items-center gap-4 px-4 py-3">
+                    <dt class="w-36 shrink-0 text-sm text-stone-500 dark:text-stone-400">Tel. alternativo</dt>
+                    <dd class="text-sm font-medium text-stone-900 dark:text-stone-50">@data.AlternativePhone</dd>
+                </div>
+            }
+            <div class="flex items-center gap-4 px-4 py-3">
+                <dt class="w-36 shrink-0 text-sm text-stone-500 dark:text-stone-400">Correo personal</dt>
+                <dd class="text-sm font-medium text-stone-900 dark:text-stone-50">@data.PersonEmail</dd>
+            </div>
+            @if (!string.IsNullOrEmpty(data.Address))
+            {
+                <div class="flex items-center gap-4 px-4 py-3">
+                    <dt class="w-36 shrink-0 text-sm text-stone-500 dark:text-stone-400">Dirección</dt>
+                    <dd class="text-sm font-medium text-stone-900 dark:text-stone-50">@data.Address</dd>
+                </div>
+            }
+        </dl>
+    </section>
+
+</div>

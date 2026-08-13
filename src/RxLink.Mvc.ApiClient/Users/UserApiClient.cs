@@ -40,4 +40,30 @@ public sealed class UserApiClient : IUserApiClient
         await response.EnsureApiSuccessAsync(ct);
         return (await response.Content.ReadFromJsonAsync<UserResponse>(RxLinkJsonOptions.Default, ct))!;
     }
+
+    public async Task<UserResponse> CreateAsync(CreateUserRequestBody body, CancellationToken ct = default)
+    {
+        var response = await _httpClient.PostAsJsonAsync("/api/user", body, RxLinkJsonOptions.Default, ct);
+        await response.EnsureApiSuccessAsync(ct);
+        return (await response.Content.ReadFromJsonAsync<UserResponse>(RxLinkJsonOptions.Default, ct))!;
+    }
+
+    public async Task<UserResponse> UpdateAsync(Guid code, UpdateUserRequestBody body, CancellationToken ct = default)
+    {
+        var response = await _httpClient.PutAsJsonAsync($"/api/user/{code}", body, RxLinkJsonOptions.Default, ct);
+        await response.EnsureApiSuccessAsync(ct);
+        return (await response.Content.ReadFromJsonAsync<UserResponse>(RxLinkJsonOptions.Default, ct))!;
+    }
+
+    public async Task DeactivateAsync(Guid code, CancellationToken ct = default)
+    {
+        var response = await _httpClient.PatchAsync($"/api/user/{code}/deactivate", content: null, ct);
+        await response.EnsureApiSuccessAsync(ct);
+    }
+
+    public async Task ActivateAsync(Guid code, CancellationToken ct = default)
+    {
+        var response = await _httpClient.PatchAsync($"/api/user/{code}/activate", content: null, ct);
+        await response.EnsureApiSuccessAsync(ct);
+    }
 }

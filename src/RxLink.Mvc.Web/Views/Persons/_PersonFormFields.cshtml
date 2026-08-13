@@ -1,0 +1,215 @@
+@model PersonFormModalViewModel
+@{
+    var form = Model.Form;
+    var today = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd");
+}
+
+@Html.AntiForgeryToken()
+<input type="hidden" name="page" value="@Model.Page" />
+<input type="hidden" name="search" value="@Model.Search" />
+@if (form.IsEditMode)
+{
+    <input type="hidden" asp-for="Form.PersonCode" />
+}
+
+<div class="max-h-[75vh] space-y-4 overflow-y-auto px-6 py-5">
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+    {
+        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+            @ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage
+        </div>
+    }
+
+    <!-- Datos personales -->
+    <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">Datos personales</p>
+    <div class="space-y-4">
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label asp-for="Form.Names" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Nombres <span class="text-rose-500" aria-hidden="true">*</span>
+                </label>
+                <input asp-for="Form.Names" maxlength="200"
+                       class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                              placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                              dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                              @(ViewData.ModelState["Form.Names"]?.Errors.Count > 0
+                                  ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                  : "border-stone-200 bg-white dark:border-stone-700")" />
+                <span asp-validation-for="Form.Names" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+            </div>
+            <div>
+                <label asp-for="Form.Surnames" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Apellidos <span class="text-rose-500" aria-hidden="true">*</span>
+                </label>
+                <input asp-for="Form.Surnames" maxlength="150"
+                       class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                              placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                              dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                              @(ViewData.ModelState["Form.Surnames"]?.Errors.Count > 0
+                                  ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                  : "border-stone-200 bg-white dark:border-stone-700")" />
+                <span asp-validation-for="Form.Surnames" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label asp-for="Form.BirthDate" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Fecha de nacimiento <span class="text-rose-500" aria-hidden="true">*</span>
+                </label>
+                <input asp-for="Form.BirthDate" type="date" max="@today"
+                       class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                              focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                              dark:bg-stone-900 dark:text-stone-50
+                              @(ViewData.ModelState["Form.BirthDate"]?.Errors.Count > 0
+                                  ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                  : "border-stone-200 bg-white dark:border-stone-700")" />
+                <span asp-validation-for="Form.BirthDate" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+            </div>
+            <div>
+                <label asp-for="Form.SexCode" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Sexo <span class="text-rose-500" aria-hidden="true">*</span>
+                </label>
+                <select asp-for="Form.SexCode"
+                        class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                               focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                               dark:bg-stone-900 dark:text-stone-50
+                               @(ViewData.ModelState["Form.SexCode"]?.Errors.Count > 0
+                                   ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                   : "border-stone-200 bg-white dark:border-stone-700")">
+                    <option value="">Seleccione</option>
+                    @foreach (var sex in Model.Sexes)
+                    {
+                        <option value="@sex.Code" selected="@(sex.Code == form.SexCode)">@sex.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="Form.SexCode" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_2fr]">
+            <div>
+                <label asp-for="Form.DocumentTypeCode" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Tipo de documento <span class="text-rose-500" aria-hidden="true">*</span>
+                </label>
+                <select asp-for="Form.DocumentTypeCode"
+                        class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                               focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                               dark:bg-stone-900 dark:text-stone-50
+                               @(ViewData.ModelState["Form.DocumentTypeCode"]?.Errors.Count > 0
+                                   ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                   : "border-stone-200 bg-white dark:border-stone-700")">
+                    <option value="">Seleccione</option>
+                    @foreach (var docType in Model.DocumentTypes)
+                    {
+                        <option value="@docType.Code" selected="@(docType.Code == form.DocumentTypeCode)">@docType.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="Form.DocumentTypeCode" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+            </div>
+            <div>
+                <label asp-for="Form.DocumentNumber" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Número de documento <span class="text-rose-500" aria-hidden="true">*</span>
+                </label>
+                <input asp-for="Form.DocumentNumber" maxlength="50"
+                       class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                              placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                              dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                              @(ViewData.ModelState["Form.DocumentNumber"]?.Errors.Count > 0
+                                  ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                  : "border-stone-200 bg-white dark:border-stone-700")" />
+                <span asp-validation-for="Form.DocumentNumber" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label asp-for="Form.Phone" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Teléfono <span class="text-rose-500" aria-hidden="true">*</span>
+                </label>
+                <input asp-for="Form.Phone" maxlength="30"
+                       class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                              placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                              dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                              @(ViewData.ModelState["Form.Phone"]?.Errors.Count > 0
+                                  ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                  : "border-stone-200 bg-white dark:border-stone-700")" />
+                <span asp-validation-for="Form.Phone" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+            </div>
+            <div>
+                <label asp-for="Form.AlternativePhone" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Teléfono alternativo <span class="ml-1 text-xs font-normal text-stone-400">(opcional)</span>
+                </label>
+                <input asp-for="Form.AlternativePhone" maxlength="30"
+                       class="w-full rounded-lg border border-stone-200 bg-white py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                              placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                              dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600" />
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label asp-for="Form.Email" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Correo <span class="text-rose-500" aria-hidden="true">*</span>
+                </label>
+                <input asp-for="Form.Email" type="email" maxlength="254" autocomplete="email"
+                       class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                              placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                              dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                              @(ViewData.ModelState["Form.Email"]?.Errors.Count > 0
+                                  ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                  : "border-stone-200 bg-white dark:border-stone-700")" />
+                <span asp-validation-for="Form.Email" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+            </div>
+            <div>
+                <label asp-for="Form.Address" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Dirección <span class="ml-1 text-xs font-normal text-stone-400">(opcional)</span>
+                </label>
+                <input asp-for="Form.Address"
+                       class="w-full rounded-lg border border-stone-200 bg-white py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                              placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                              dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600" />
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Contacto de emergencia -->
+    <div class="mt-6">
+        <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
+            Contacto de emergencia <span class="ml-1 text-xs font-normal text-stone-400">(opcional)</span>
+        </p>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label asp-for="Form.EmergencyContactName" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">Nombre</label>
+                <input asp-for="Form.EmergencyContactName" maxlength="200"
+                       class="w-full rounded-lg border border-stone-200 bg-white py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                              placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                              dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600" />
+            </div>
+            <div>
+                <label asp-for="Form.EmergencyContactPhone" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">Teléfono</label>
+                <input asp-for="Form.EmergencyContactPhone" maxlength="30"
+                       class="w-full rounded-lg border border-stone-200 bg-white py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                              placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                              dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600" />
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="flex justify-end gap-3 border-t border-stone-200 px-6 py-4 dark:border-stone-700">
+    <button type="button" data-close-modal
+            class="cursor-pointer rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium
+                   text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900
+                   dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-50">
+        Cancelar
+    </button>
+    <button type="submit"
+            class="cursor-pointer rounded-lg bg-teal-500 px-4 py-2 text-sm font-medium text-white
+                   transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700">
+        @(form.IsEditMode ? "Guardar cambios" : "Crear persona")
+    </button>
+</div>

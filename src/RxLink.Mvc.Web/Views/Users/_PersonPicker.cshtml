@@ -1,0 +1,52 @@
+@model PersonPickerViewModel
+
+<div id="person-picker" class="mb-1">
+    @if (Model.SelectedPersonCode is Guid code)
+    {
+        <input type="hidden" name="Form.PersonCode" value="@code" />
+        <div class="flex items-start gap-3 rounded-lg border border-teal-200 bg-teal-50/60 px-4 py-3 dark:border-teal-800 dark:bg-teal-900/20">
+            <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-100 text-teal-600 dark:bg-teal-900 dark:text-teal-400">
+                <icon name="user" size="16" />
+            </div>
+            <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-medium text-stone-900 dark:text-stone-50">@Model.SelectedDisplayName</p>
+                <p class="mt-0.5 truncate text-xs text-stone-500 dark:text-stone-400">@(Model.SelectedDocumentSummary ?? "Sin documento registrado")</p>
+            </div>
+            <button
+                type="button"
+                hx-get="@Url.Action("PersonClear", "Users")"
+                hx-target="#person-picker"
+                hx-swap="outerHTML"
+                class="cursor-pointer shrink-0 rounded p-1 text-stone-400 transition-colors
+                       hover:bg-teal-100 hover:text-stone-600
+                       dark:hover:bg-teal-800 dark:hover:text-stone-300"
+                aria-label="Cambiar persona seleccionada"
+            >
+                <icon name="x" size="14" />
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="relative">
+            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                <icon name="search" size="16" class="text-stone-400" />
+            </div>
+            <input
+                type="search"
+                name="q"
+                autocomplete="off"
+                placeholder="Buscar por nombre o número de documento…"
+                hx-get="@Url.Action("PersonSearch", "Users")"
+                hx-trigger="input changed delay:350ms, search"
+                hx-target="#person-picker-results"
+                hx-swap="innerHTML"
+                class="w-full rounded-lg border border-stone-200 bg-white py-2 pl-9 pr-9 text-sm
+                       text-stone-900 placeholder:text-stone-400 transition-colors
+                       focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+                       dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600"
+            />
+        </div>
+        <div id="person-picker-results" class="relative"></div>
+    }
+</div>
