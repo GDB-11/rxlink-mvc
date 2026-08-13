@@ -1,0 +1,148 @@
+@model ConsultationPrescriptionFormViewModel
+@{
+    var form = Model.Form;
+    var today = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd");
+    var inputCls = "w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600";
+    var selectCls = "w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="max-h-[75vh] space-y-5 overflow-y-auto px-6 py-5">
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+    {
+        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+            @ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage
+        </div>
+    }
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+            <label asp-for="Form.ValidUntil" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                Válida hasta <span class="text-rose-500" aria-hidden="true">*</span>
+            </label>
+            <input asp-for="Form.ValidUntil" type="date" min="@today"
+                   class="@inputCls @(ViewData.ModelState["Form.ValidUntil"]?.Errors.Count > 0 ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30" : "")" />
+            <span asp-validation-for="Form.ValidUntil" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+        </div>
+        <div>
+            <label asp-for="Form.Notes" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                Notas <span class="ml-1 text-xs font-normal text-stone-400">(opcional)</span>
+            </label>
+            <input asp-for="Form.Notes" maxlength="500" placeholder="Indicaciones generales…" class="@inputCls" />
+        </div>
+    </div>
+
+    <div>
+        <div class="mb-2 flex items-center justify-between">
+            <span class="text-sm font-medium text-stone-700 dark:text-stone-300">
+                Medicamentos <span class="text-rose-500" aria-hidden="true">*</span>
+            </span>
+            <button type="button" data-add-slot-row
+                    class="flex cursor-pointer items-center gap-1 rounded-lg border border-teal-200 px-2.5 py-1.5 text-xs font-medium
+                           text-teal-700 transition-colors hover:bg-teal-50
+                           dark:border-teal-700 dark:text-teal-400 dark:hover:bg-teal-900/30">
+                <icon name="plus" size="13" />
+                Agregar línea
+            </button>
+        </div>
+
+        <div class="space-y-3" data-slot-rows>
+            @for (int i = 0; i < form.Lines.Count; i++)
+            {
+                bool visible = i < Model.VisibleRowCount;
+                var line = form.Lines[i];
+                <div class="rounded-lg border border-stone-200 p-4 dark:border-stone-700" data-slot-row style="display: @(visible ? "block" : "none")">
+                    <div class="mb-3 flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Línea @(i + 1)</span>
+                        <button type="button" data-remove-slot-row
+                                class="cursor-pointer rounded p-1 text-stone-400 transition-colors hover:bg-rose-100 hover:text-rose-600
+                                       dark:hover:bg-rose-900/30 dark:hover:text-rose-400 @(i == 0 ? "hidden" : "")"
+                                aria-label="Eliminar línea @(i + 1)">
+                            <icon name="trash" size="14" />
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div class="sm:col-span-2">
+                            <label class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                                Medicamento <span class="text-rose-500" aria-hidden="true">*</span>
+                            </label>
+                            <select name="Form.Lines[@i].MedicationCode" data-medication-select class="@selectCls">
+                                <option value="">Seleccionar medicamento…</option>
+                                @foreach (var med in Model.Medications)
+                                {
+                                    <option value="@med.Code" selected="@(med.Code == line.MedicationCode)"
+                                            data-default-dose="@med.DefaultDose" data-default-route="@med.DefaultAdministrationRouteCode">
+                                        @med.Name
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                                Dosis <span class="text-rose-500" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text" name="Form.Lines[@i].Dose" value="@line.Dose" maxlength="100" placeholder="Ej: 500mg" data-dose-input class="@inputCls" />
+                        </div>
+
+                        <div>
+                            <label class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                                Duración (días) <span class="text-rose-500" aria-hidden="true">*</span>
+                            </label>
+                            <input type="number" name="Form.Lines[@i].DurationDays" value="@line.DurationDays" min="1" max="365" class="@inputCls" />
+                        </div>
+
+                        <div>
+                            <label class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                                Vía de administración <span class="text-rose-500" aria-hidden="true">*</span>
+                            </label>
+                            <select name="Form.Lines[@i].AdministrationRouteCode" data-route-select class="@selectCls">
+                                <option value="">Seleccionar…</option>
+                                @foreach (var route in Model.AdministrationRoutes)
+                                {
+                                    <option value="@route.Code" selected="@(route.Code == line.AdministrationRouteCode)">@route.Name</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                                Frecuencia <span class="text-rose-500" aria-hidden="true">*</span>
+                            </label>
+                            <select name="Form.Lines[@i].FrequencyCode" class="@selectCls">
+                                <option value="">Seleccionar…</option>
+                                @foreach (var freq in Model.Frequencies)
+                                {
+                                    <option value="@freq.Code" selected="@(freq.Code == line.FrequencyCode)">@freq.Name</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                                Instrucciones <span class="ml-1 text-xs font-normal text-stone-400">(opcional)</span>
+                            </label>
+                            <input type="text" name="Form.Lines[@i].Instructions" value="@line.Instructions" maxlength="300" placeholder="Ej: Tomar con las comidas" class="@inputCls" />
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="flex justify-end gap-3 border-t border-stone-200 px-6 py-4 dark:border-stone-700">
+    <button type="button" data-close-modal
+            class="cursor-pointer rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium
+                   text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900
+                   dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-50">
+        Cancelar
+    </button>
+    <button type="submit"
+            class="cursor-pointer rounded-lg bg-teal-500 px-4 py-2 text-sm font-medium text-white
+                   transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700">
+        @(form.IsEditMode ? "Guardar cambios" : "Crear receta")
+    </button>
+</div>

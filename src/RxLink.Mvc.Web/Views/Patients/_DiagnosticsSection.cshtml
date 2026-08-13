@@ -1,0 +1,70 @@
+@model DiagnosticListViewModel
+
+<div class="space-y-4">
+
+    <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-stone-900 dark:text-stone-50">
+            Diagnósticos
+            @if (Model.TotalCount > 0)
+            {
+                <span class="ml-1.5 text-sm font-normal text-stone-400 dark:text-stone-500">(@Model.TotalCount)</span>
+            }
+        </h2>
+    </div>
+
+    @if (Model.Error is not null)
+    {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+            @Model.Error
+        </div>
+    }
+    else if (Model.Items.Count == 0)
+    {
+        <div class="rounded-xl border border-dashed border-stone-200 px-5 py-10 text-center dark:border-stone-700">
+            <p class="text-sm text-stone-500 dark:text-stone-400">No hay diagnósticos registrados.</p>
+        </div>
+    }
+    else
+    {
+        <div class="space-y-4">
+            @foreach (var d in Model.Items)
+            {
+                @await Html.PartialAsync("~/Views/Patients/_DiagnosticCard.cshtml", new DiagnosticCardViewModel(d, Model.PatientCode, Model.IsDoctor, Model.IsNurse, Model.Page))
+            }
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="flex items-center justify-between border-t border-stone-200 pt-4 dark:border-stone-700">
+                <button
+                    type="button"
+                    hx-get="@Url.Action("DiagnosticsTable", new { code = Model.PatientCode, page = Model.Page - 1 })"
+                    hx-target="#patient-diagnostics"
+                    hx-swap="innerHTML"
+                    disabled="@(Model.Page <= 1)"
+                    class="cursor-pointer rounded-lg border border-stone-200 px-3 py-1.5 text-sm font-medium
+                           text-stone-600 transition-colors hover:bg-stone-50
+                           disabled:cursor-not-allowed disabled:opacity-50
+                           dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700"
+                >
+                    Anterior
+                </button>
+                <span class="text-sm text-stone-500 dark:text-stone-400">Página @Model.Page de @Model.TotalPages</span>
+                <button
+                    type="button"
+                    hx-get="@Url.Action("DiagnosticsTable", new { code = Model.PatientCode, page = Model.Page + 1 })"
+                    hx-target="#patient-diagnostics"
+                    hx-swap="innerHTML"
+                    disabled="@(Model.Page >= Model.TotalPages)"
+                    class="cursor-pointer rounded-lg border border-stone-200 px-3 py-1.5 text-sm font-medium
+                           text-stone-600 transition-colors hover:bg-stone-50
+                           disabled:cursor-not-allowed disabled:opacity-50
+                           dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700"
+                >
+                    Siguiente
+                </button>
+            </div>
+        }
+    }
+
+</div>

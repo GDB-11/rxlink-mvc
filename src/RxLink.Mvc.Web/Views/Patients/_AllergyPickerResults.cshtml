@@ -1,0 +1,28 @@
+@model AllergyPickerViewModel
+
+@if (Model.Results.Count > 0)
+{
+    <ul class="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-stone-200 bg-white shadow-lg dark:border-stone-700 dark:bg-stone-800">
+        @foreach (var a in Model.Results)
+        {
+            <li>
+                <button
+                    type="button"
+                    hx-get="@Url.Action("AllergySelect", new { code = Model.PatientCode, allergyCode = a.AllergyCode, allergyName = a.Name })"
+                    hx-target="#allergy-picker"
+                    hx-swap="outerHTML"
+                    class="w-full cursor-pointer px-4 py-2 text-left text-sm text-stone-900 transition-colors hover:bg-teal-50 dark:text-stone-50 dark:hover:bg-teal-900/30"
+                >
+                    @a.Name
+                </button>
+            </li>
+        }
+    </ul>
+}
+else if (Model.NoResults)
+{
+    <div class="mt-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 dark:border-amber-800 dark:bg-amber-900/20">
+        <icon name="alert-triangle" size="15" class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+        <p class="text-xs text-amber-700 dark:text-amber-300">No se encontró ninguna alergia con ese criterio.</p>
+    </div>
+}

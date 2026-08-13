@@ -1,0 +1,84 @@
+@model DiagnosticCardViewModel
+@{
+    var d = Model.Diagnostic;
+    bool isActive = d.StatusName == "Activo";
+    bool canAddRx = d.Prescription is null && isActive && Model.IsDoctor;
+    string badgeCls = isActive
+        ? "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300"
+        : "bg-stone-100 text-stone-500 dark:bg-stone-700 dark:text-stone-400";
+}
+
+<div class="rounded-xl border border-stone-200 bg-white px-5 py-4 shadow-sm dark:border-stone-700 dark:bg-stone-800">
+
+    <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold @badgeCls">@d.StatusName</span>
+                <span class="text-xs text-stone-400 dark:text-stone-500">@d.DiagnosedAt.ToString("dd MMM yyyy")</span>
+            </div>
+            <p class="mt-1.5 text-sm font-medium text-stone-900 dark:text-stone-50">@d.Description</p>
+            @if (!string.IsNullOrEmpty(d.Notes))
+            {
+                <p class="mt-0.5 text-xs text-stone-500 dark:text-stone-400">@d.Notes</p>
+            }
+        </div>
+
+        @if (Model.IsDoctor)
+        {
+            <div class="flex shrink-0 items-center gap-1">
+                <button
+                    type="button"
+                    hx-get="@Url.Action("DiagnosticEditForm", new {
+                        code = Model.PatientCode,
+                        diagnosticCode = d.DiagnosticCode,
+                        description = d.Description,
+                        diagnosedAt = d.DiagnosedAt.ToString("yyyy-MM-dd"),
+                        notes = d.Notes,
+                        page = Model.Page
+                    })"
+                    hx-target="#modal"
+                    hx-swap="innerHTML"
+                    class="cursor-pointer rounded p-1.5 text-stone-400 transition-colors
+                           hover:bg-stone-100 hover:text-stone-600
+                           dark:hover:bg-stone-700 dark:hover:text-stone-300"
+                    aria-label="Editar diagnóstico"
+                >
+                    <icon name="pencil" size="15" />
+                </button>
+                <button
+                    type="button"
+                    hx-get="@Url.Action("DiagnosticToggleConfirm", new { code = Model.PatientCode, diagnosticCode = d.DiagnosticCode, isActive, page = Model.Page })"
+                    hx-target="#modal"
+                    hx-swap="innerHTML"
+                    class="cursor-pointer rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium
+                           text-stone-600 transition-colors hover:bg-stone-50
+                           dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700"
+                >
+                    @(isActive ? "Desactivar" : "Activar")
+                </button>
+            </div>
+        }
+    </div>
+
+    @if (d.Prescription is not null)
+    {
+        @await Html.PartialAsync("~/Views/Patients/_PrescriptionSummary.cshtml", new PrescriptionSummaryCardViewModel(d.Prescription, d.DiagnosticCode, Model.PatientCode, Model.IsDoctor, Model.IsNurse, Model.Page))
+    }
+    else if (canAddRx)
+    {
+        <button
+            type="button"
+            hx-get="@Url.Action("PrescriptionForm", new { code = Model.PatientCode, diagnosticCode = d.DiagnosticCode, page = Model.Page })"
+            hx-target="#modal"
+            hx-swap="innerHTML"
+            class="mt-3 flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed
+                   border-teal-300 px-3 py-2 text-xs font-medium text-teal-600 transition-colors
+                   hover:border-teal-400 hover:bg-teal-50
+                   dark:border-teal-700 dark:text-teal-400 dark:hover:bg-teal-900/20"
+        >
+            <icon name="plus" size="13" />
+            Crear receta
+        </button>
+    }
+
+</div>

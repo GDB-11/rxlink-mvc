@@ -1,0 +1,355 @@
+@model BookAppointmentViewModel
+@{
+    var steps = new (int N, string Label)[] { (1, "Paciente"), (2, "Médico y horario"), (3, "Tipo y pago") };
+
+    static string FmtMonth(string ym)
+    {
+        var parts = ym.Split('-');
+        var date = new DateOnly(int.Parse(parts[0]), int.Parse(parts[1]), 1);
+        var s = date.ToString("MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-PE"));
+        return char.ToUpperInvariant(s[0]) + s[1..];
+    }
+}
+
+<!-- Estado conocido hasta ahora — persiste en el <form> real para que el POST final (paso 3) lo incluya. -->
+@if (Model.PatientCode is Guid pc)
+{
+    <input type="hidden" name="PatientCode" value="@pc" />
+}
+@if (Model.DoctorCode is Guid dc)
+{
+    <input type="hidden" name="DoctorCode" value="@dc" />
+}
+<input type="hidden" name="CurrentMonth" value="@Model.CurrentMonth" />
+@if (Model.AvailabilityCode is Guid ac)
+{
+    <input type="hidden" name="AvailabilityCode" value="@ac" />
+    <input type="hidden" name="SlotDate" value="@Model.SlotDate!.Value.ToString("yyyy-MM-dd")" />
+    <input type="hidden" name="SlotStartTime" value="@Model.SlotStartTime" />
+}
+@if (Model.ConsultationTypeCode is Guid ctc)
+{
+    <input type="hidden" name="ConsultationTypeCode" value="@ctc" />
+}
+<input type="hidden" name="IsPaid" value="@(Model.IsPaid ? "true" : "false")" />
+
+<!-- Indicador de pasos -->
+<div class="mb-6 flex items-center">
+    @foreach (var s in steps)
+    {
+        bool active = Model.Step == s.N;
+        bool done = Model.Step > s.N;
+        <div class="flex items-center gap-2">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold
+                         @(active ? "bg-teal-500 text-white" : done ? "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-400" : "bg-stone-100 text-stone-400 dark:bg-stone-800 dark:text-stone-500")">
+                @(done ? "✓" : s.N.ToString())
+            </span>
+            <span class="text-sm @(active ? "font-semibold text-stone-900 dark:text-stone-50" : done ? "text-teal-600 dark:text-teal-400" : "text-stone-400 dark:text-stone-500")">
+                @s.Label
+            </span>
+        </div>
+        if (s.N < 3)
+        {
+            <div class="mx-3 h-px flex-1 bg-stone-200 dark:bg-stone-700"></div>
+        }
+    }
+</div>
+
+@if (Model.Step == 1)
+{
+    <div class="space-y-4 rounded-xl border border-stone-200 bg-white p-6 dark:border-stone-700 dark:bg-stone-900">
+        <h2 class="text-base font-semibold text-stone-900 dark:text-stone-50">Buscar paciente</h2>
+
+        <div class="relative">
+            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                <icon name="search" size="16" class="text-stone-400" />
+            </div>
+            <input
+                type="text"
+                placeholder="Nombre o apellido del paciente…"
+                autocomplete="off"
+                hx-get="@Url.Action("PatientSearch")"
+                hx-trigger="input changed delay:300ms"
+                hx-target="#patient-search-results"
+                hx-swap="innerHTML"
+                name="q"
+                class="w-full rounded-lg border border-stone-200 bg-white py-2 pl-9 pr-3 text-sm
+                       text-stone-900 placeholder-stone-400
+                       focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+                       dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50"
+            />
+        </div>
+
+        <div id="patient-search-results"></div>
+    </div>
+}
+else if (Model.Step == 2)
+{
+    <div class="space-y-5 rounded-xl border border-stone-200 bg-white p-6 dark:border-stone-700 dark:bg-stone-900">
+        <!-- Chip de paciente seleccionado -->
+        <div class="flex items-center gap-3 rounded-lg border border-teal-200 bg-teal-50/60 px-4 py-3 dark:border-teal-800 dark:bg-teal-900/20">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-100 text-teal-600 dark:bg-teal-900 dark:text-teal-400">
+                <icon name="user" size="15" />
+            </span>
+            <div class="min-w-0 flex-1">
+                <p class="text-xs text-teal-600 dark:text-teal-400">Paciente</p>
+                <p class="text-sm font-medium text-stone-900 dark:text-stone-50">@Model.PatientDisplayName</p>
+            </div>
+            <button
+                type="button"
+                hx-get="@Url.Action("DeselectPatient")"
+                hx-target="#wizard-body"
+                hx-swap="innerHTML"
+                class="cursor-pointer shrink-0 rounded p-1 text-stone-400 transition-colors hover:bg-teal-100 hover:text-stone-600 dark:hover:bg-teal-800 dark:hover:text-stone-300"
+                aria-label="Cambiar paciente"
+            >
+                <icon name="x" size="14" />
+            </button>
+        </div>
+
+        <div class="border-t border-stone-100 pt-4 dark:border-stone-800">
+            <h2 class="mb-3 text-base font-semibold text-stone-900 dark:text-stone-50">Buscar médico</h2>
+
+            @if (Model.DoctorCode is Guid selectedDoctor)
+            {
+                <div class="flex items-center gap-3 rounded-lg border border-stone-200 bg-stone-50 px-4 py-3 dark:border-stone-700 dark:bg-stone-800/50">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-200 text-stone-600 dark:bg-stone-700 dark:text-stone-400">
+                        <icon name="stethoscope" size="15" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs text-stone-500 dark:text-stone-400">Médico</p>
+                        <p class="text-sm font-medium text-stone-900 dark:text-stone-50">@Model.DoctorDisplayName</p>
+                    </div>
+                    <button
+                        type="button"
+                        hx-get="@Url.Action("DeselectDoctor", new { patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName })"
+                        hx-target="#wizard-body"
+                        hx-swap="innerHTML"
+                        class="cursor-pointer shrink-0 rounded p-1 text-stone-400 transition-colors hover:bg-stone-200 hover:text-stone-600 dark:hover:bg-stone-700 dark:hover:text-stone-300"
+                        aria-label="Cambiar médico"
+                    >
+                        <icon name="x" size="14" />
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="relative">
+                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                        <icon name="search" size="16" class="text-stone-400" />
+                    </div>
+                    <input
+                        type="text"
+                        placeholder="Nombre o apellido del médico…"
+                        autocomplete="off"
+                        name="q"
+                        hx-get="@Url.Action("DoctorSearch", new { patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName })"
+                        hx-trigger="input changed delay:300ms"
+                        hx-target="#doctor-search-results"
+                        hx-swap="innerHTML"
+                        class="w-full rounded-lg border border-stone-200 bg-white py-2 pl-9 pr-3 text-sm
+                               text-stone-900 placeholder-stone-400
+                               focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+                               dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50"
+                    />
+                </div>
+                <div id="doctor-search-results" class="mt-2"></div>
+            }
+        </div>
+
+        @if (Model.DoctorCode is not null)
+        {
+            <div class="space-y-3 border-t border-stone-100 pt-4 dark:border-stone-800">
+                <div class="flex items-center justify-between">
+                    <p class="text-sm font-semibold text-stone-700 dark:text-stone-300">Horarios disponibles</p>
+                    <div class="flex items-center gap-1">
+                        <button
+                            type="button"
+                            hx-get="@Url.Action("ChangeMonth", new { patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName, doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = DateOnly.ParseExact(Model.CurrentMonth + "-01", "yyyy-MM-dd").AddMonths(-1).ToString("yyyy-MM") })"
+                            hx-target="#wizard-body"
+                            hx-swap="innerHTML"
+                            aria-label="Mes anterior"
+                            class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-200 text-stone-500 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800"
+                        >
+                            <icon name="chevron-left" size="14" />
+                        </button>
+                        <span class="min-w-[110px] text-center text-sm font-medium text-stone-700 dark:text-stone-300">@FmtMonth(Model.CurrentMonth)</span>
+                        <button
+                            type="button"
+                            hx-get="@Url.Action("ChangeMonth", new { patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName, doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = DateOnly.ParseExact(Model.CurrentMonth + "-01", "yyyy-MM-dd").AddMonths(1).ToString("yyyy-MM") })"
+                            hx-target="#wizard-body"
+                            hx-swap="innerHTML"
+                            aria-label="Mes siguiente"
+                            class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-200 text-stone-500 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800"
+                        >
+                            <icon name="chevron-right" size="14" />
+                        </button>
+                    </div>
+                </div>
+
+                @if (Model.SlotsError is not null)
+                {
+                    <p class="text-sm text-rose-600 dark:text-rose-400">@Model.SlotsError</p>
+                }
+                else if (Model.SlotGroups.Count == 0)
+                {
+                    <p class="text-sm text-stone-400">Sin horarios disponibles para @FmtMonth(Model.CurrentMonth).</p>
+                }
+                else
+                {
+                    <div class="space-y-4">
+                        @foreach (var group in Model.SlotGroups)
+                        {
+                            <div>
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
+                                    @group.Date.ToString("ddd dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-PE"))
+                                </p>
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach (var slot in group.Slots)
+                                    {
+                                        <button
+                                            type="button"
+                                            hx-get="@Url.Action("SelectSlot", new {
+                                                patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
+                                                doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = Model.CurrentMonth,
+                                                availabilityCode = slot.AvailabilityCode, slotDate = slot.Date.ToString("yyyy-MM-dd"), slotStartTime = slot.StartTime
+                                            })"
+                                            hx-target="#wizard-body"
+                                            hx-swap="innerHTML"
+                                            class="rounded-lg border border-teal-300 px-3 py-1.5 text-xs font-medium text-teal-700 transition-colors hover:border-teal-500 hover:bg-teal-50 dark:border-teal-700 dark:text-teal-400 dark:hover:bg-teal-900/20"
+                                        >
+                                            @slot.StartTime
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="space-y-5 rounded-xl border border-stone-200 bg-white p-6 dark:border-stone-700 dark:bg-stone-900">
+        <div class="space-y-2 rounded-lg bg-stone-50 p-4 dark:bg-stone-800/50">
+            <p class="text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Resumen</p>
+            <div class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
+                <span class="font-medium text-stone-600 dark:text-stone-400">Paciente</span>
+                <span class="text-stone-900 dark:text-stone-50">@Model.PatientDisplayName</span>
+                <span class="font-medium text-stone-600 dark:text-stone-400">Médico</span>
+                <span class="text-stone-900 dark:text-stone-50">@Model.DoctorDisplayName</span>
+                <span class="font-medium text-stone-600 dark:text-stone-400">Fecha</span>
+                <span class="text-stone-900 dark:text-stone-50">@Model.SlotDate?.ToString("ddd dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-PE"))</span>
+                <span class="font-medium text-stone-600 dark:text-stone-400">Hora</span>
+                <span class="text-stone-900 dark:text-stone-50">@Model.SlotStartTime</span>
+            </div>
+        </div>
+
+        <div>
+            <p class="mb-2.5 text-sm font-semibold text-stone-700 dark:text-stone-300">Tipo de consulta</p>
+            <div class="flex flex-wrap gap-2">
+                @foreach (var ct in Model.ConsultationTypes)
+                {
+                    bool selected = ct.Code == Model.ConsultationTypeCode;
+                    <button
+                        type="button"
+                        hx-get="@Url.Action("SetConsultationType", new {
+                            patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
+                            doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = Model.CurrentMonth,
+                            availabilityCode = Model.AvailabilityCode, slotDate = Model.SlotDate?.ToString("yyyy-MM-dd"), slotStartTime = Model.SlotStartTime,
+                            consultationTypeCode = ct.Code, isPaid = Model.IsPaid
+                        })"
+                        hx-target="#wizard-body"
+                        hx-swap="innerHTML"
+                        class="rounded-lg border px-4 py-2 text-sm font-medium transition-colors
+                               @(selected
+                                   ? "border-teal-500 bg-teal-50 text-teal-700 dark:border-teal-600 dark:bg-teal-900/30 dark:text-teal-300"
+                                   : "border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800")"
+                    >
+                        @ct.Name
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div>
+            <p class="mb-2.5 text-sm font-semibold text-stone-700 dark:text-stone-300">Estado de pago</p>
+            <div class="flex gap-2">
+                <button
+                    type="button"
+                    hx-get="@Url.Action("SetPaymentStatus", new {
+                        patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
+                        doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = Model.CurrentMonth,
+                        availabilityCode = Model.AvailabilityCode, slotDate = Model.SlotDate?.ToString("yyyy-MM-dd"), slotStartTime = Model.SlotStartTime,
+                        consultationTypeCode = Model.ConsultationTypeCode, isPaid = false
+                    })"
+                    hx-target="#wizard-body"
+                    hx-swap="innerHTML"
+                    class="rounded-lg border px-4 py-2 text-sm font-medium transition-colors
+                           @(!Model.IsPaid
+                               ? "border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-600 dark:bg-amber-900/30 dark:text-amber-300"
+                               : "border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800")"
+                >
+                    Pendiente de pago
+                </button>
+                <button
+                    type="button"
+                    hx-get="@Url.Action("SetPaymentStatus", new {
+                        patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
+                        doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = Model.CurrentMonth,
+                        availabilityCode = Model.AvailabilityCode, slotDate = Model.SlotDate?.ToString("yyyy-MM-dd"), slotStartTime = Model.SlotStartTime,
+                        consultationTypeCode = Model.ConsultationTypeCode, isPaid = true
+                    })"
+                    hx-target="#wizard-body"
+                    hx-swap="innerHTML"
+                    class="rounded-lg border px-4 py-2 text-sm font-medium transition-colors
+                           @(Model.IsPaid
+                               ? "border-teal-500 bg-teal-50 text-teal-700 dark:border-teal-600 dark:bg-teal-900/30 dark:text-teal-300"
+                               : "border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800")"
+                >
+                    Pagado
+                </button>
+            </div>
+        </div>
+
+        @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+        {
+            <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+                @ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage
+            </div>
+        }
+        else if (Model.Error is not null)
+        {
+            <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+                @Model.Error
+            </div>
+        }
+
+        <div class="flex items-center gap-3 pt-1">
+            <button
+                type="submit"
+                class="rounded-lg bg-teal-500 px-6 py-2.5 text-sm font-semibold text-white transition-colors
+                       hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700"
+            >
+                Confirmar cita
+            </button>
+            <button
+                type="button"
+                hx-get="@Url.Action("Back", new {
+                    step = Model.Step,
+                    patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
+                    doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = Model.CurrentMonth,
+                    availabilityCode = Model.AvailabilityCode, slotDate = Model.SlotDate?.ToString("yyyy-MM-dd"), slotStartTime = Model.SlotStartTime,
+                    consultationTypeCode = Model.ConsultationTypeCode, isPaid = Model.IsPaid
+                })"
+                hx-target="#wizard-body"
+                hx-swap="innerHTML"
+                class="cursor-pointer rounded-lg border border-stone-200 px-4 py-2.5 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800"
+            >
+                ← Volver
+            </button>
+        </div>
+    </div>
+}

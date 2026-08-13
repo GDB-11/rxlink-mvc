@@ -1,0 +1,17 @@
+@model PatientPersonEditViewModel
+
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm"
+     aria-modal="true" role="dialog" aria-labelledby="person-edit-title">
+    <div class="w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-xl dark:bg-stone-800">
+
+        <div class="border-b border-stone-200 px-6 py-4 dark:border-stone-700">
+            <h2 id="person-edit-title" class="text-base font-semibold text-stone-900 dark:text-stone-50">
+                Editar persona
+            </h2>
+        </div>
+
+        <form hx-put="@Url.Action("PersonEditSave", new { code = Model.PatientCode })" hx-target="#patient-profile-header" hx-swap="innerHTML">
+            @await Html.PartialAsync("~/Views/Persons/_PersonFormFields.cshtml", Model.PersonModal)
+        </form>
+    </div>
+</div>

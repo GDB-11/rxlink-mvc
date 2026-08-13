@@ -1,0 +1,39 @@
+@model PatientProfileViewModel
+@{
+    ViewData["Title"] = "Perfil médico";
+}
+
+<div class="space-y-6">
+
+    <a href="/pacientes" class="inline-flex items-center gap-1.5 text-sm text-stone-500 transition-colors hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-50">
+        <icon name="chevron-left" size="16" />
+        Volver a pacientes
+    </a>
+
+    @if (Model.Error is not null && Model.Patient is null)
+    {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-6 py-5 dark:border-rose-800 dark:bg-rose-900/30">
+            <p class="text-sm text-rose-700 dark:text-rose-400">@Model.Error</p>
+        </div>
+    }
+    else if (Model.Patient is not null)
+    {
+        <div id="patient-profile-header">
+            @await Html.PartialAsync("_ProfileHeader", Model)
+        </div>
+
+        <hr class="border-stone-200 dark:border-stone-700" />
+
+        <div id="patient-allergies">
+            @await Html.PartialAsync("_AllergiesSection", new AllergiesSectionViewModel(Model.Patient.Allergies, Model.Patient.PatientCode, Model.IsDoctor))
+        </div>
+
+        <hr class="border-stone-200 dark:border-stone-700" />
+
+        <div id="patient-diagnostics">
+            @await Html.PartialAsync("_DiagnosticsSection", Model.Diagnostics)
+        </div>
+    }
+
+    <div id="modal"></div>
+</div>

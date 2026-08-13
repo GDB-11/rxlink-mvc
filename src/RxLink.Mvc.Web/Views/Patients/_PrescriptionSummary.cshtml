@@ -1,0 +1,113 @@
+@model PrescriptionSummaryCardViewModel
+@{
+    var p = Model.Prescription;
+    bool canSign = p.StatusName == "Borrador" && Model.IsDoctor;
+    bool canEdit = p.StatusName == "Borrador" && Model.IsDoctor;
+    bool canSuspend = p.StatusName == "Activo" && Model.IsDoctor;
+    bool canReactivate = p.StatusName == "Suspendido" && Model.IsDoctor;
+    bool canCancel = (p.StatusName == "Borrador" || p.StatusName == "Activo" || p.StatusName == "Suspendido") && Model.IsDoctor;
+    bool canDispense = p.StatusName == "Activo" && Model.IsNurse;
+    string badgeCls = p.StatusName switch
+    {
+        "Borrador" => "bg-stone-100 text-stone-600 dark:bg-stone-700 dark:text-stone-300",
+        "Activo" => "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
+        "Suspendido" => "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+        "Cancelado" => "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
+        "Dispensado" => "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+        "Finalizado" => "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
+        "Caducado" => "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
+        _ => "bg-stone-100 text-stone-600 dark:bg-stone-700 dark:text-stone-300",
+    };
+    var btnSecondary = "cursor-pointer rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-600 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-50";
+    var panelId = $"prescription-detail-{p.PrescriptionCode}";
+}
+
+<div class="mt-3 rounded-lg border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-800/80">
+
+    <div class="flex flex-wrap items-center gap-2 px-4 py-3">
+        <span class="shrink-0 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Receta</span>
+        <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold @badgeCls">@p.StatusName</span>
+        <span class="text-xs text-stone-500 dark:text-stone-400">Vigente hasta @p.ValidUntil.ToString("dd MMM yyyy")</span>
+        <span class="text-xs text-stone-400 dark:text-stone-500">· @p.DetailCount medicamento@(p.DetailCount != 1 ? "s" : "")</span>
+
+        <div class="ml-auto flex items-center gap-1">
+            @if (canSign)
+            {
+                <form hx-patch="@Url.Action("PrescriptionSign", new { code = Model.PatientCode, prescriptionCode = p.PrescriptionCode, page = Model.Page })" hx-target="#patient-diagnostics" hx-swap="innerHTML" class="inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="flex cursor-pointer items-center gap-1 rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700">
+                        <icon name="check" size="12" />
+                        Firmar
+                    </button>
+                </form>
+            }
+            @if (canEdit)
+            {
+                <button
+                    type="button"
+                    hx-get="@Url.Action("PrescriptionForm", new { code = Model.PatientCode, diagnosticCode = Model.DiagnosticCode, prescriptionCode = p.PrescriptionCode, page = Model.Page })"
+                    hx-target="#modal"
+                    hx-swap="innerHTML"
+                    class="@btnSecondary flex items-center gap-1"
+                >
+                    <icon name="pencil" size="12" />
+                    Editar
+                </button>
+            }
+            @if (canSuspend)
+            {
+                <form hx-patch="@Url.Action("PrescriptionSuspend", new { code = Model.PatientCode, prescriptionCode = p.PrescriptionCode, page = Model.Page })" hx-target="#patient-diagnostics" hx-swap="innerHTML" class="inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="@btnSecondary">Suspender</button>
+                </form>
+            }
+            @if (canReactivate)
+            {
+                <form hx-patch="@Url.Action("PrescriptionReactivate", new { code = Model.PatientCode, prescriptionCode = p.PrescriptionCode, page = Model.Page })" hx-target="#patient-diagnostics" hx-swap="innerHTML" class="inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="@btnSecondary">Reactivar</button>
+                </form>
+            }
+            @if (canCancel)
+            {
+                <button
+                    type="button"
+                    hx-get="@Url.Action("PrescriptionCancelConfirm", new { code = Model.PatientCode, prescriptionCode = p.PrescriptionCode, diagnosticCode = Model.DiagnosticCode, page = Model.Page })"
+                    hx-target="#modal"
+                    hx-swap="innerHTML"
+                    class="cursor-pointer rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 dark:border-stone-700 dark:text-rose-400 dark:hover:bg-rose-900/30"
+                >
+                    Cancelar
+                </button>
+            }
+            @if (canDispense)
+            {
+                <button
+                    type="button"
+                    hx-get="@Url.Action("PrescriptionDispenseConfirm", new { code = Model.PatientCode, prescriptionCode = p.PrescriptionCode, diagnosticCode = Model.DiagnosticCode, page = Model.Page })"
+                    hx-target="#modal"
+                    hx-swap="innerHTML"
+                    class="cursor-pointer rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700"
+                >
+                    Dispensar
+                </button>
+            }
+
+            <button
+                type="button"
+                data-toggle-panel="@panelId"
+                hx-get="@Url.Action("PrescriptionDetailPanel", new { code = Model.PatientCode, prescriptionCode = p.PrescriptionCode })"
+                hx-target="#@panelId"
+                hx-swap="innerHTML"
+                hx-trigger="click once"
+                aria-label="Ver detalles"
+                class="cursor-pointer rounded p-1 text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-600 dark:hover:bg-stone-700 dark:hover:text-stone-300"
+            >
+                <icon name="chevron-down" size="16" data-chevron class="transition-transform duration-200" />
+            </button>
+        </div>
+    </div>
+
+    <div id="@panelId" class="hidden border-t border-stone-200 px-4 py-4 dark:border-stone-700"></div>
+
+</div>

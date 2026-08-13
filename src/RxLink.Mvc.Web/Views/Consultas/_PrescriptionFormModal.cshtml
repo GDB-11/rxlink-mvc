@@ -1,0 +1,29 @@
+@model ConsultationPrescriptionFormViewModel
+@{
+    var form = Model.Form;
+}
+
+<div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-stone-950/60 p-4 backdrop-blur-sm"
+     aria-modal="true" role="dialog" aria-labelledby="rx-form-title">
+    <div class="my-auto w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-xl dark:bg-stone-800">
+
+        <div class="border-b border-stone-200 px-6 py-4 dark:border-stone-700">
+            <h2 id="rx-form-title" class="text-base font-semibold text-stone-900 dark:text-stone-50">
+                @(form.IsEditMode ? "Editar receta" : "Nueva receta")
+            </h2>
+        </div>
+
+        @if (form.IsEditMode)
+        {
+            <form hx-put="@Url.Action("PrescriptionUpdate", new { code = Model.AppointmentCode, prescriptionCode = form.PrescriptionCode })" hx-target="#consultation-body" hx-swap="innerHTML" autocomplete="off">
+                @await Html.PartialAsync("_PrescriptionFormFields", Model)
+            </form>
+        }
+        else
+        {
+            <form hx-post="@Url.Action("PrescriptionCreate", new { code = Model.AppointmentCode })" hx-target="#consultation-body" hx-swap="innerHTML" autocomplete="off">
+                @await Html.PartialAsync("_PrescriptionFormFields", Model)
+            </form>
+        }
+    </div>
+</div>

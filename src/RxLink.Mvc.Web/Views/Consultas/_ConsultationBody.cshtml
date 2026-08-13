@@ -1,0 +1,29 @@
+@model ConsultationRoomViewModel
+
+@if (Model.Error is not null && Model.Appointment is null)
+{
+    <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+        @Model.Error
+    </div>
+}
+else if (Model.Appointment is not null)
+{
+    <div id="consultation-summary">
+        @await Html.PartialAsync("_AppointmentSummaryCard", Model.Appointment)
+    </div>
+
+    <div id="diagnostic-section" class="mt-5">
+        @await Html.PartialAsync("_DiagnosticSection", Model.DiagnosticSection)
+    </div>
+
+    @if (Model.PrescriptionSection is not null)
+    {
+        <div id="prescription-section" class="mt-5">
+            @await Html.PartialAsync("_PrescriptionSection", Model.PrescriptionSection)
+        </div>
+    }
+
+    <div id="complete-section" class="mt-5">
+        @await Html.PartialAsync("_CompleteSection", Model.CompleteSection)
+    </div>
+}

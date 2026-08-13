@@ -1,0 +1,171 @@
+@model UserFormModalViewModel
+@{
+    var form = Model.Form;
+}
+
+@Html.AntiForgeryToken()
+<input type="hidden" name="page" value="@Model.Page" />
+<input type="hidden" name="search" value="@Model.Search" />
+
+<div class="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-5">
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+    {
+        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+            @ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage
+        </div>
+    }
+
+    <!-- Persona -->
+    <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">Persona</p>
+    @if (form.IsEditMode)
+    {
+        <div class="flex items-start gap-3 rounded-lg border border-stone-200 bg-stone-50 px-4 py-3 dark:border-stone-700 dark:bg-stone-800/50">
+            <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-200 text-stone-500 dark:bg-stone-700 dark:text-stone-400">
+                <icon name="user" size="16" />
+            </div>
+            <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-stone-900 dark:text-stone-50">@form.PersonDisplayName</p>
+                <p class="mt-0.5 truncate text-xs text-stone-500 dark:text-stone-400">@(form.PersonDocumentSummary ?? "Sin documento registrado")</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        @await Html.PartialAsync("_PersonPicker", Model.Picker)
+    }
+
+    <!-- Cuenta -->
+    <div class="mt-6">
+        <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">Cuenta</p>
+        <div class="space-y-4">
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label asp-for="Form.RoleName" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                        Rol <span class="text-rose-500" aria-hidden="true">*</span>
+                    </label>
+                    <select
+                        asp-for="Form.RoleName"
+                        class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                               focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                               dark:bg-stone-900 dark:text-stone-50
+                               @(ViewData.ModelState["Form.RoleName"]?.Errors.Count > 0
+                                   ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                   : "border-stone-200 bg-white dark:border-stone-700")"
+                    >
+                        <option value="">Seleccione un rol</option>
+                        @foreach (var role in Model.Roles)
+                        {
+                            <option value="@role.Name" selected="@(role.Name == form.RoleName)">@role.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Form.RoleName" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+                </div>
+                <div>
+                    <label asp-for="Form.SpecialtyCode" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                        Especialidad <span class="ml-1 text-xs font-normal text-stone-400">(opcional)</span>
+                    </label>
+                    <select
+                        asp-for="Form.SpecialtyCode"
+                        class="w-full rounded-lg border border-stone-200 bg-white py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                               focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                               dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50"
+                    >
+                        <option value="">— Ninguna —</option>
+                        @foreach (var specialty in Model.Specialties)
+                        {
+                            <option value="@specialty.Code" selected="@(specialty.Code == form.SpecialtyCode)">@specialty.Name</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label asp-for="Form.Username" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                        Nombre de usuario <span class="text-rose-500" aria-hidden="true">*</span>
+                    </label>
+                    <input
+                        asp-for="Form.Username"
+                        maxlength="100"
+                        autocomplete="username"
+                        class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                               placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                               dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                               @(ViewData.ModelState["Form.Username"]?.Errors.Count > 0
+                                   ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                   : "border-stone-200 bg-white dark:border-stone-700")"
+                    />
+                    <span asp-validation-for="Form.Username" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+                </div>
+                <div>
+                    <label asp-for="Form.Email" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                        Correo de cuenta <span class="text-rose-500" aria-hidden="true">*</span>
+                    </label>
+                    <input
+                        asp-for="Form.Email"
+                        type="email"
+                        maxlength="254"
+                        autocomplete="email"
+                        class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                               placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                               dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                               @(ViewData.ModelState["Form.Email"]?.Errors.Count > 0
+                                   ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                   : "border-stone-200 bg-white dark:border-stone-700")"
+                    />
+                    <span asp-validation-for="Form.Email" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+                </div>
+            </div>
+
+            @if (!form.IsEditMode)
+            {
+                <div>
+                    <label asp-for="Form.Password" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                        Contraseña <span class="text-rose-500" aria-hidden="true">*</span>
+                    </label>
+                    <input
+                        asp-for="Form.Password"
+                        type="password"
+                        autocomplete="new-password"
+                        class="w-full rounded-lg border py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                               placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                               dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                               @(ViewData.ModelState["Form.Password"]?.Errors.Count > 0
+                                   ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                   : "border-stone-200 bg-white dark:border-stone-700")"
+                    />
+                    <span asp-validation-for="Form.Password" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+                </div>
+            }
+
+            <div>
+                <label asp-for="Form.LicenseNumber" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Número de licencia <span class="ml-1 text-xs font-normal text-stone-400">(opcional)</span>
+                </label>
+                <input
+                    asp-for="Form.LicenseNumber"
+                    maxlength="100"
+                    class="w-full rounded-lg border border-stone-200 bg-white py-2.5 px-3.5 text-sm text-stone-900 transition-all duration-150
+                           placeholder:text-stone-400 focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                           dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600"
+                />
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="flex justify-end gap-3 border-t border-stone-200 px-6 py-4 dark:border-stone-700">
+    <button type="button" data-close-modal
+            class="cursor-pointer rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium
+                   text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900
+                   dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-50">
+        Cancelar
+    </button>
+    <button type="submit"
+            class="cursor-pointer rounded-lg bg-teal-500 px-4 py-2 text-sm font-medium text-white
+                   transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700">
+        @(form.IsEditMode ? "Guardar cambios" : "Crear usuario")
+    </button>
+</div>

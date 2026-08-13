@@ -1,0 +1,39 @@
+@model IReadOnlyList<UserResponse>
+@{
+    var query = ViewData["Query"] as string;
+    var patientCode = ViewData["PatientCode"];
+    var patientDisplayName = ViewData["PatientDisplayName"] as string;
+}
+
+@if (Model.Count > 0)
+{
+    <ul class="overflow-hidden rounded-lg border border-stone-200 divide-y divide-stone-100 dark:border-stone-700 dark:divide-stone-800">
+        @foreach (var u in Model)
+        {
+            <li>
+                <button
+                    type="button"
+                    hx-get="@Url.Action("SelectDoctor", new { patientCode, patientDisplayName, doctorCode = u.UserCode, doctorDisplayName = $"{u.Surnames}, {u.Names}" })"
+                    hx-target="#wizard-body"
+                    hx-swap="innerHTML"
+                    class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/20"
+                >
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400">
+                        <icon name="stethoscope" size="14" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-medium text-stone-900 dark:text-stone-50">@u.Surnames, @u.Names</span>
+                        @if (!string.IsNullOrEmpty(u.SpecialtyName))
+                        {
+                            <span class="block text-xs text-stone-400">@u.SpecialtyName</span>
+                        }
+                    </span>
+                </button>
+            </li>
+        }
+    </ul>
+}
+else if (!string.IsNullOrWhiteSpace(query))
+{
+    <p class="mt-2 text-sm text-stone-400">Sin resultados para "@query".</p>
+}

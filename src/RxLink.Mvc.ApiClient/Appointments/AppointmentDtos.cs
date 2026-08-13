@@ -22,3 +22,9 @@ public sealed record AppointmentPageResponse(
     int Total,
     int Page,
     int PageSize);
+
+public sealed record AdminCreateAppointmentRequestBody(
+    Guid PatientCode,
+    Guid AvailabilityCode,
+    Guid ConsultationTypeCode,
+    bool IsPaid);

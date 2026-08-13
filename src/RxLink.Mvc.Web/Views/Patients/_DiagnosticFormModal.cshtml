@@ -1,0 +1,81 @@
+@model DiagnosticFormModalViewModel
+@{
+    var form = Model.Form;
+}
+
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm"
+     aria-modal="true" role="dialog" aria-labelledby="diag-form-title">
+    <div class="w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-xl dark:bg-stone-800">
+
+        <div class="border-b border-stone-200 px-6 py-4 dark:border-stone-700">
+            <h2 id="diag-form-title" class="text-base font-semibold text-stone-900 dark:text-stone-50">Editar diagnóstico</h2>
+        </div>
+
+        <form hx-put="@Url.Action("DiagnosticUpdate", new { code = Model.PatientCode, diagnosticCode = form.DiagnosticCode })" hx-target="#patient-diagnostics" hx-swap="innerHTML">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="page" value="@Model.Page" />
+
+            <div class="space-y-4 px-6 py-5">
+                @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                {
+                    <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+                        @ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage
+                    </div>
+                }
+
+                <div>
+                    <label asp-for="Form.Description" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                        Descripción <span class="text-rose-500" aria-hidden="true">*</span>
+                    </label>
+                    <textarea asp-for="Form.Description" rows="3" maxlength="1000" placeholder="Descripción del diagnóstico…"
+                              class="w-full rounded-lg border py-2 px-3 text-sm text-stone-900 placeholder:text-stone-400 transition-colors
+                                     focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                                     dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600
+                                     @(ViewData.ModelState["Form.Description"]?.Errors.Count > 0
+                                         ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                         : "border-stone-200 bg-white dark:border-stone-700")"></textarea>
+                    <span asp-validation-for="Form.Description" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Form.DiagnosedAt" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                        Fecha de diagnóstico <span class="text-rose-500" aria-hidden="true">*</span>
+                    </label>
+                    <input asp-for="Form.DiagnosedAt" type="date"
+                           class="w-full rounded-lg border py-2 px-3 text-sm text-stone-900 transition-all duration-150
+                                  focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                                  dark:bg-stone-900 dark:text-stone-50
+                                  @(ViewData.ModelState["Form.DiagnosedAt"]?.Errors.Count > 0
+                                      ? "border-rose-500 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/30"
+                                      : "border-stone-200 bg-white dark:border-stone-700")" />
+                    <span asp-validation-for="Form.DiagnosedAt" class="mt-1 block text-xs text-rose-600 dark:text-rose-400"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Form.Notes" class="mb-1.5 block text-sm font-medium text-stone-700 dark:text-stone-300">
+                        Notas <span class="ml-1 text-xs font-normal text-stone-400">(opcional)</span>
+                    </label>
+                    <textarea asp-for="Form.Notes" rows="2" maxlength="500" placeholder="Observaciones adicionales…"
+                              class="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900
+                                     placeholder:text-stone-400 transition-colors
+                                     focus:border-transparent focus:ring-2 focus:ring-teal-500 focus:outline-none
+                                     dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50 dark:placeholder:text-stone-600"></textarea>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 border-t border-stone-200 px-6 py-4 dark:border-stone-700">
+                <button type="button" data-close-modal
+                        class="cursor-pointer rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium
+                               text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900
+                               dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-50">
+                    Cancelar
+                </button>
+                <button type="submit"
+                        class="cursor-pointer rounded-lg bg-teal-500 px-4 py-2 text-sm font-medium text-white
+                               transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700">
+                    Guardar cambios
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
