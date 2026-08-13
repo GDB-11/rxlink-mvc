@@ -10,4 +10,31 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildThisFileDirectory)../../</RepoRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <TailwindSource Include="$(MSBuildThisFileDirectory)Views/**/*.cshtml" />
+    <TailwindSource Include="$(MSBuildThisFileDirectory)wwwroot/css/app.css" />
+  </ItemGroup>
+
+  <!-- Installs pnpm dependencies when the lockfile changes (skipped otherwise). -->
+  <Target Name="TailwindInstall"
+          BeforeTargets="Build"
+          Inputs="$(RepoRoot)package.json;$(RepoRoot)pnpm-lock.yaml"
+          Outputs="$(RepoRoot)node_modules/.install-stamp">
+    <Exec Command="pnpm install --frozen-lockfile" WorkingDirectory="$(RepoRoot)" />
+    <Touch Files="$(RepoRoot)node_modules/.install-stamp" AlwaysCreate="true" />
+  </Target>
+
+  <!-- Regenerates wwwroot/css/site.css whenever a view or the Tailwind entrypoint changes. -->
+  <Target Name="TailwindBuild"
+          BeforeTargets="Build"
+          DependsOnTargets="TailwindInstall"
+          Inputs="@(TailwindSource);$(RepoRoot)pnpm-lock.yaml"
+          Outputs="$(MSBuildThisFileDirectory)wwwroot/css/site.css">
+    <Exec Command="pnpm run build:css" WorkingDirectory="$(RepoRoot)" />
+  </Target>
+
 </Project>
