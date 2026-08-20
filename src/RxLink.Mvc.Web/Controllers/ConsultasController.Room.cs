@@ -3,6 +3,7 @@ using RxLink.Mvc.ApiClient;
 using RxLink.Mvc.ApiClient.Appointments;
 using RxLink.Mvc.ApiClient.Diagnostics;
 using RxLink.Mvc.ApiClient.Prescriptions;
+using RxLink.Mvc.Web.Services;
 using RxLink.Mvc.Web.ViewModels.Consultas;
 using RxLink.Mvc.Web.ViewModels.Patients;
 
@@ -331,7 +332,7 @@ public sealed partial class ConsultasController
     {
         DiagnosticCode = d?.DiagnosticCode,
         Description = d?.Description ?? string.Empty,
-        DiagnosedAt = d?.DiagnosedAt ?? DateOnly.FromDateTime(DateTime.UtcNow),
+        DiagnosedAt = d?.DiagnosedAt ?? ClinicClock.Today(),
         Notes = d?.Notes,
     };
 

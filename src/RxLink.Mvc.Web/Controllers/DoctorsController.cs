@@ -161,11 +161,12 @@ public sealed class DoctorsController : Controller
 
     private async Task<DoctorAvailabilityViewModel> BuildAvailabilityViewModelAsync(Guid userCode, string? month, string? submitError = null)
     {
+        var today = ClinicClock.Today();
         string resolvedMonth = string.IsNullOrWhiteSpace(month)
-            ? DateOnly.FromDateTime(DateTimeOffset.UtcNow.DateTime).ToString("yyyy-MM")
+            ? today.ToString("yyyy-MM")
             : month;
         var firstOfMonth = DateOnly.ParseExact($"{resolvedMonth}-01", "yyyy-MM-dd");
-        var currentMonthFirst = new DateOnly(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+        var currentMonthFirst = new DateOnly(today.Year, today.Month, 1);
 
         string? error = null;
         string doctorFullName = string.Empty;

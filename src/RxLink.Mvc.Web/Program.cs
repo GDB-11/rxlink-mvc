@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using RxLink.Mvc.ApiClient;
 using RxLink.Mvc.ApiClient.Auth;
 using RxLink.Mvc.Web.Services;
@@ -32,6 +33,20 @@ if (!app.Environment.IsDevelopment())
     // El valor de HSTS por defecto es 30 días. Puede que quiera cambiarlo para producción, ver https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
+// La app corre detrás del ingress de Azure Container Apps, que termina TLS y
+// reenvía HTTP en texto plano. Sin esto, Request.Scheme siempre sería "http"
+// y UseHttpsRedirection() generaría un loop de redirects. Los KnownNetworks/
+// KnownProxies se limpian porque el proxy inmediato no es loopback (es el
+// borde de Container Apps), que es la única capa que puede setear estos
+// headers en nuestro caso.
+var forwardedHeaderOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+forwardedHeaderOptions.KnownIPNetworks.Clear();
+forwardedHeaderOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeaderOptions);
 
 app.UseHttpsRedirection();
 app.UseRouting();
