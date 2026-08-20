@@ -13,7 +13,7 @@
             <li>
                 <button
                     type="button"
-                    hx-get="@Url.Action("SelectDoctor", new { patientCode, patientDisplayName, doctorCode = u.UserCode, doctorDisplayName = $"{u.Surnames}, {u.Names}" })"
+                    hx-get="@Url.Action("SelectDoctor", new { patientCode, patientDisplayName, doctorCode = u.UserCode, doctorDisplayName = $"{u.Surnames}, {u.Names}", doctorSpecialtyCode = u.SpecialtyCode })"
                     hx-target="#wizard-body"
                     hx-swap="innerHTML"
                     class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/20"

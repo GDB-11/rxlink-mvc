@@ -1,0 +1,102 @@
+@model CitasConfirmPaymentViewModel
+@{
+    // Resuelve una cita PendientePago: el admin elige Seguro/Particular (sin "Pagar después" —
+    // el pago se está resolviendo ahora). El monto base no se conoce en este punto, así que
+    // no hay desglose de precio (ver PaymentMethodPicker.svelte mode="resolve").
+    var optionBase = "cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition-colors";
+    var optionActive = "border-teal-500 bg-teal-50 text-teal-700 dark:border-teal-600 dark:bg-teal-900/30 dark:text-teal-300";
+    var optionInactive = "border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800";
+    var canConfirm = Model.PaymentMode == "particular" || (Model.PaymentMode == "insurance" && Model.InsuranceCode is not null);
+}
+
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm"
+     aria-modal="true" role="dialog" aria-labelledby="confirm-payment-title">
+    <div class="w-full max-w-md overflow-hidden rounded-xl bg-white shadow-xl dark:bg-stone-800">
+
+        <div class="border-b border-stone-200 px-6 py-4 dark:border-stone-700">
+            <h2 id="confirm-payment-title" class="text-base font-semibold text-stone-900 dark:text-stone-50">Confirmar pago</h2>
+        </div>
+
+        <form hx-patch="@Url.Action("ConfirmPayment", new { code = Model.AppointmentCode })" hx-target="#citas-table-container" hx-swap="innerHTML">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="paymentMode" value="@Model.PaymentMode" />
+            @if (Model.InsuranceCode is Guid selectedInsuranceCode)
+            {
+                <input type="hidden" name="insuranceCode" value="@selectedInsuranceCode" />
+            }
+            <input type="hidden" name="patientSearch" value="@Model.PatientSearch" />
+            <input type="hidden" name="date" value="@Model.Date" />
+            <input type="hidden" name="statusName" value="@Model.StatusName" />
+            <input type="hidden" name="page" value="@Model.Page" />
+
+            <div class="space-y-4 px-6 py-5">
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        hx-get="@Url.Action("ConfirmPaymentModal", new { code = Model.AppointmentCode, paymentMode = "insurance", insuranceCode = Model.InsuranceCode, patientSearch = Model.PatientSearch, date = Model.Date, statusName = Model.StatusName, page = Model.Page })"
+                        hx-target="#modal"
+                        hx-swap="innerHTML"
+                        class="@optionBase @(Model.PaymentMode == "insurance" ? optionActive : optionInactive)"
+                    >
+                        Seguro
+                    </button>
+                    <button
+                        type="button"
+                        hx-get="@Url.Action("ConfirmPaymentModal", new { code = Model.AppointmentCode, paymentMode = "particular", patientSearch = Model.PatientSearch, date = Model.Date, statusName = Model.StatusName, page = Model.Page })"
+                        hx-target="#modal"
+                        hx-swap="innerHTML"
+                        class="@optionBase @(Model.PaymentMode == "particular" ? optionActive : optionInactive)"
+                    >
+                        Particular
+                    </button>
+                </div>
+
+                @if (Model.PaymentMode == "insurance")
+                {
+                    <select
+                        hx-get="@Url.Action("ConfirmPaymentModal", new { code = Model.AppointmentCode, paymentMode = "insurance", patientSearch = Model.PatientSearch, date = Model.Date, statusName = Model.StatusName, page = Model.Page })"
+                        hx-trigger="change"
+                        hx-target="#modal"
+                        hx-swap="innerHTML"
+                        name="insuranceCode"
+                        class="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900
+                               transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+                               dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50"
+                    >
+                        <option value="" selected="@(Model.InsuranceCode is null)">— Seleccionar seguro —</option>
+                        @foreach (var insurance in Model.Insurances)
+                        {
+                            <option value="@insurance.Code" selected="@(insurance.Code == Model.InsuranceCode)">@insurance.Name</option>
+                        }
+                    </select>
+                }
+
+                @if (Model.Error is not null)
+                {
+                    <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-400">
+                        @Model.Error
+                    </div>
+                }
+            </div>
+
+            <div class="flex justify-end gap-3 border-t border-stone-200 px-6 py-4 dark:border-stone-700">
+                <button type="button" data-close-modal
+                        class="cursor-pointer rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium
+                               text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900
+                               dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-50">
+                    Cancelar
+                </button>
+                <button
+                    type="submit"
+                    disabled="@(!canConfirm)"
+                    class="cursor-pointer rounded-lg bg-teal-500 px-4 py-2 text-sm font-medium text-white
+                           transition-colors hover:bg-teal-600
+                           disabled:cursor-not-allowed disabled:opacity-50
+                           dark:bg-teal-600 dark:hover:bg-teal-700"
+                >
+                    Confirmar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

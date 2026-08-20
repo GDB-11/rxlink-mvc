@@ -43,5 +43,14 @@
             <p class="text-xs text-stone-500 dark:text-stone-400">Especialidad</p>
             <p class="mt-0.5 font-medium text-stone-800 dark:text-stone-100">@Model.SpecialtyName</p>
         </div>
+        @if (Model.PatientAmount is decimal patientAmount)
+        {
+            <div>
+                <p class="text-xs text-stone-500 dark:text-stone-400">Pago</p>
+                <p class="mt-0.5 font-medium text-stone-800 dark:text-stone-100">
+                    S/ @patientAmount.ToString("F2") &middot; @(Model.InsuranceName ?? "Particular")
+                </p>
+            </div>
+        }
     </div>
 </div>

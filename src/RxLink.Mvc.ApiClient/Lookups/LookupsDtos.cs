@@ -24,4 +24,11 @@ public sealed record PrescriptionLookupsResponse(
     GuidLookupItemResponse[] AdministrationRoutes,
     GuidLookupItemResponse[] Frequencies);
 
-public sealed record AppointmentLookupsResponse(GuidLookupItemResponse[] ConsultationTypes);
+public sealed record InsuranceLookupItemResponse(Guid Code, string Name, decimal CoveragePercentage);
+
+public sealed record SpecialtyPricingLookupItemResponse(Guid Code, decimal PriceInPerson, decimal PriceVirtual);
+
+public sealed record AppointmentLookupsResponse(
+    GuidLookupItemResponse[] ConsultationTypes,
+    InsuranceLookupItemResponse[] Insurances,
+    SpecialtyPricingLookupItemResponse[] Specialties);

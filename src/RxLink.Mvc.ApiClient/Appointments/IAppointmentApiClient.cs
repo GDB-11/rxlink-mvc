@@ -8,7 +8,8 @@ public interface IAppointmentApiClient
     Task<AppointmentPageResponse> GetDoctorAppointmentsAsync(
         int page, int pageSize, DateOnly? date = null, string? statusName = null, CancellationToken ct = default);
 
-    Task AdminConfirmPaymentAsync(Guid appointmentCode, CancellationToken ct = default);
+    /// <summary>Null insuranceCode means "particular" (no insurance).</summary>
+    Task AdminConfirmPaymentAsync(Guid appointmentCode, Guid? insuranceCode, CancellationToken ct = default);
 
     Task AdminRevertPaymentAsync(Guid appointmentCode, CancellationToken ct = default);
 

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using RxLink.Mvc.ApiClient;
 using RxLink.Mvc.ApiClient.Appointments;
 using RxLink.Mvc.ApiClient.Auth;
+using RxLink.Mvc.ApiClient.Lookups;
 using RxLink.Mvc.ApiClient.Patients;
 using RxLink.Mvc.ApiClient.Prescriptions;
 using RxLink.Mvc.Web.Models;
@@ -19,15 +20,18 @@ public class HomeController : Controller
     private readonly IAppointmentApiClient _appointmentApiClient;
     private readonly IPrescriptionApiClient _prescriptionApiClient;
     private readonly IPatientApiClient _patientApiClient;
+    private readonly ILookupsApiClient _lookupsApiClient;
 
     public HomeController(
         IAppointmentApiClient appointmentApiClient,
         IPrescriptionApiClient prescriptionApiClient,
-        IPatientApiClient patientApiClient)
+        IPatientApiClient patientApiClient,
+        ILookupsApiClient lookupsApiClient)
     {
         _appointmentApiClient = appointmentApiClient;
         _prescriptionApiClient = prescriptionApiClient;
         _patientApiClient = patientApiClient;
+        _lookupsApiClient = lookupsApiClient;
     }
 
     [AllowAnonymous]
@@ -53,28 +57,53 @@ public class HomeController : Controller
         return View(new InicioViewModel(admin, doctor, nurse));
     }
 
-    /// <summary>Destino htmx del botón "Confirmar pago" — revalida y devuelve todo el panel de administrador.</summary>
+    /// <summary>Abre el modal Seguro/Particular — destino htmx del botón "Confirmar pago" (ver ConfirmPaymentModal.svelte).</summary>
+    [HttpGet("inicio/pagos/{code:guid}/confirmar-modal")]
+    [Authorize(Roles = "Administrador")]
+    public async Task<IActionResult> ConfirmPaymentModal(Guid code, string paymentMode = "particular", Guid? insuranceCode = null)
+    {
+        var insurances = await LoadInsurancesAsync();
+        var model = new AdminConfirmPaymentViewModel(code, paymentMode, insuranceCode, insurances, null);
+        return PartialView("_ConfirmPaymentModal", model);
+    }
+
+    /// <summary>Destino htmx del botón "Confirmar" del modal — revalida y devuelve todo el panel de administrador.</summary>
     [HttpPatch("inicio/pagos/{code:guid}/confirmar")]
     [Authorize(Roles = "Administrador")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ConfirmPayment(Guid code)
+    public async Task<IActionResult> ConfirmPayment(Guid code, string paymentMode, Guid? insuranceCode)
     {
-        string? error = null;
         try
         {
-            await _appointmentApiClient.AdminConfirmPaymentAsync(code);
+            await _appointmentApiClient.AdminConfirmPaymentAsync(code, paymentMode == "insurance" ? insuranceCode : null);
         }
         catch (ApiClientException ex)
         {
-            error = ex.Message;
+            return await ReopenConfirmPaymentModalAsync(code, paymentMode, insuranceCode, ex.Message);
         }
         catch (HttpRequestException)
         {
-            error = "Error al confirmar el pago.";
+            return await ReopenConfirmPaymentModalAsync(code, paymentMode, insuranceCode, "Error al confirmar el pago.");
         }
 
-        var model = await BuildAdminDashboardAsync(error);
+        Response.Headers.Append("HX-Trigger", "modal:close");
+        var model = await BuildAdminDashboardAsync();
         return PartialView("_AdminDashboard", model);
+    }
+
+    private async Task<IActionResult> ReopenConfirmPaymentModalAsync(Guid code, string paymentMode, Guid? insuranceCode, string error)
+    {
+        var insurances = await LoadInsurancesAsync();
+        Response.Headers.Append("HX-Retarget", "#modal");
+        Response.Headers.Append("HX-Reswap", "innerHTML");
+        var model = new AdminConfirmPaymentViewModel(code, paymentMode, insuranceCode, insurances, error);
+        return PartialView("_ConfirmPaymentModal", model);
+    }
+
+    private async Task<InsuranceLookupItemResponse[]> LoadInsurancesAsync()
+    {
+        var lookups = await _lookupsApiClient.GetAppointmentLookupsAsync();
+        return lookups.Insurances;
     }
 
     /// <summary>Destino htmx del buscador de pacientes del panel de enfermería.</summary>

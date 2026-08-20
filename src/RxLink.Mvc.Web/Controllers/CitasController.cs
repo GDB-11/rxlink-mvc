@@ -52,15 +52,62 @@ public sealed partial class CitasController : Controller
         return PartialView("_Table", model);
     }
 
+    /// <summary>Abre el modal Seguro/Particular — destino htmx del botón "Marcar pagado" (ver ConfirmPaymentModal.svelte).</summary>
+    [HttpGet("{code:guid}/confirm-payment-modal")]
+    public async Task<IActionResult> ConfirmPaymentModal(
+        Guid code, string paymentMode = "particular", Guid? insuranceCode = null,
+        string? patientSearch = null, string? date = null, string? statusName = null, int page = 1)
+    {
+        var insurances = await LoadInsurancesAsync();
+        var model = new CitasConfirmPaymentViewModel(code, paymentMode, insuranceCode, insurances, null, patientSearch, date, statusName, page);
+        return PartialView("_ConfirmPaymentModal", model);
+    }
+
     [HttpPatch("{code:guid}/confirm-payment")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> ConfirmPayment(Guid code, string? patientSearch, string? date, string? statusName, int page) =>
-        TogglePaymentAsync(patientSearch, date, statusName, page, () => _appointmentApiClient.AdminConfirmPaymentAsync(code));
+    public async Task<IActionResult> ConfirmPayment(
+        Guid code, string paymentMode, Guid? insuranceCode,
+        string? patientSearch, string? date, string? statusName, int page)
+    {
+        try
+        {
+            await _appointmentApiClient.AdminConfirmPaymentAsync(code, paymentMode == "insurance" ? insuranceCode : null);
+        }
+        catch (ApiClientException ex)
+        {
+            return await ReopenConfirmPaymentModalAsync(code, paymentMode, insuranceCode, ex.Message, patientSearch, date, statusName, page);
+        }
+        catch (HttpRequestException)
+        {
+            return await ReopenConfirmPaymentModalAsync(code, paymentMode, insuranceCode, "Error al confirmar el pago.", patientSearch, date, statusName, page);
+        }
+
+        Response.Headers.Append("HX-Trigger", "modal:close");
+        var listModel = await BuildListViewModelAsync(patientSearch, date, statusName, page);
+        return PartialView("_Table", listModel);
+    }
 
     [HttpPatch("{code:guid}/revert-payment")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> RevertPayment(Guid code, string? patientSearch, string? date, string? statusName, int page) =>
         TogglePaymentAsync(patientSearch, date, statusName, page, () => _appointmentApiClient.AdminRevertPaymentAsync(code));
+
+    private async Task<IActionResult> ReopenConfirmPaymentModalAsync(
+        Guid code, string paymentMode, Guid? insuranceCode, string error,
+        string? patientSearch, string? date, string? statusName, int page)
+    {
+        var insurances = await LoadInsurancesAsync();
+        Response.Headers.Append("HX-Retarget", "#modal");
+        Response.Headers.Append("HX-Reswap", "innerHTML");
+        var model = new CitasConfirmPaymentViewModel(code, paymentMode, insuranceCode, insurances, error, patientSearch, date, statusName, page);
+        return PartialView("_ConfirmPaymentModal", model);
+    }
+
+    private async Task<InsuranceLookupItemResponse[]> LoadInsurancesAsync()
+    {
+        var lookups = await _lookupsApiClient.GetAppointmentLookupsAsync();
+        return lookups.Insurances;
+    }
 
     private async Task<IActionResult> TogglePaymentAsync(string? patientSearch, string? date, string? statusName, int page, Func<Task> toggle)
     {

@@ -20,9 +20,10 @@ public sealed class AppointmentApiClient : IAppointmentApiClient
         int page, int pageSize, DateOnly? date = null, string? statusName = null, CancellationToken ct = default) =>
         GetPageAsync("/api/doctor/appointments", page, pageSize, date, statusName, patientSearch: null, ct);
 
-    public async Task AdminConfirmPaymentAsync(Guid appointmentCode, CancellationToken ct = default)
+    public async Task AdminConfirmPaymentAsync(Guid appointmentCode, Guid? insuranceCode, CancellationToken ct = default)
     {
-        var response = await _httpClient.PatchAsync($"/api/appointment/{appointmentCode}/admin-confirm-payment", content: null, ct);
+        var content = JsonContent.Create(new ConfirmPaymentRequestBody(insuranceCode), options: RxLinkJsonOptions.Default);
+        var response = await _httpClient.PatchAsync($"/api/appointment/{appointmentCode}/admin-confirm-payment", content, ct);
         await response.EnsureApiSuccessAsync(ct);
     }
 

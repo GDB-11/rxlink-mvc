@@ -6,6 +6,7 @@
 @if (User.IsInRole("Administrador") && Model.Admin is not null)
 {
     @await Html.PartialAsync("_AdminDashboard", Model.Admin)
+    <div id="modal"></div>
 }
 else if (User.IsInRole("Doctor") && Model.Doctor is not null)
 {

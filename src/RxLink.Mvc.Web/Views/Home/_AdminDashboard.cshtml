@@ -36,21 +36,16 @@
                                     Dr(a). @appt.DoctorNames @appt.DoctorSurnames &middot; @appt.SpecialtyName &middot; @appt.Time
                                 </p>
                             </div>
-                            <form
-                                hx-patch="@Url.Action("ConfirmPayment", new { code = appt.AppointmentCode })"
-                                hx-target="#admin-dashboard"
-                                hx-swap="outerHTML"
-                                class="shrink-0"
+                            <button
+                                type="button"
+                                hx-get="@Url.Action("ConfirmPaymentModal", new { code = appt.AppointmentCode })"
+                                hx-target="#modal"
+                                hx-swap="innerHTML"
+                                class="shrink-0 cursor-pointer rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-medium text-white
+                                       transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700"
                             >
-                                @Html.AntiForgeryToken()
-                                <button
-                                    type="submit"
-                                    class="cursor-pointer rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-medium text-white
-                                           transition-colors hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700"
-                                >
-                                    Confirmar pago
-                                </button>
-                            </form>
+                                Confirmar pago
+                            </button>
                         </li>
                     }
                 </ul>

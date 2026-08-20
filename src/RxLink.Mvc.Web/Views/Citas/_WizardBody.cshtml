@@ -20,6 +20,10 @@
 {
     <input type="hidden" name="DoctorCode" value="@dc" />
 }
+@if (Model.DoctorSpecialtyCode is Guid dsc)
+{
+    <input type="hidden" name="DoctorSpecialtyCode" value="@dsc" />
+}
 <input type="hidden" name="CurrentMonth" value="@Model.CurrentMonth" />
 @if (Model.AvailabilityCode is Guid ac)
 {
@@ -31,7 +35,11 @@
 {
     <input type="hidden" name="ConsultationTypeCode" value="@ctc" />
 }
-<input type="hidden" name="IsPaid" value="@(Model.IsPaid ? "true" : "false")" />
+<input type="hidden" name="PaymentMode" value="@Model.PaymentMode" />
+@if (Model.InsuranceCode is Guid selectedInsuranceCode)
+{
+    <input type="hidden" name="InsuranceCode" value="@selectedInsuranceCode" />
+}
 
 <!-- Indicador de pasos -->
 <div class="mb-6 flex items-center">
@@ -165,7 +173,7 @@ else if (Model.Step == 2)
                     <div class="flex items-center gap-1">
                         <button
                             type="button"
-                            hx-get="@Url.Action("ChangeMonth", new { patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName, doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = DateOnly.ParseExact(Model.CurrentMonth + "-01", "yyyy-MM-dd").AddMonths(-1).ToString("yyyy-MM") })"
+                            hx-get="@Url.Action("ChangeMonth", new { patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName, doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, doctorSpecialtyCode = Model.DoctorSpecialtyCode, month = DateOnly.ParseExact(Model.CurrentMonth + "-01", "yyyy-MM-dd").AddMonths(-1).ToString("yyyy-MM") })"
                             hx-target="#wizard-body"
                             hx-swap="innerHTML"
                             aria-label="Mes anterior"
@@ -176,7 +184,7 @@ else if (Model.Step == 2)
                         <span class="min-w-[110px] text-center text-sm font-medium text-stone-700 dark:text-stone-300">@FmtMonth(Model.CurrentMonth)</span>
                         <button
                             type="button"
-                            hx-get="@Url.Action("ChangeMonth", new { patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName, doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = DateOnly.ParseExact(Model.CurrentMonth + "-01", "yyyy-MM-dd").AddMonths(1).ToString("yyyy-MM") })"
+                            hx-get="@Url.Action("ChangeMonth", new { patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName, doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, doctorSpecialtyCode = Model.DoctorSpecialtyCode, month = DateOnly.ParseExact(Model.CurrentMonth + "-01", "yyyy-MM-dd").AddMonths(1).ToString("yyyy-MM") })"
                             hx-target="#wizard-body"
                             hx-swap="innerHTML"
                             aria-label="Mes siguiente"
@@ -211,7 +219,7 @@ else if (Model.Step == 2)
                                             type="button"
                                             hx-get="@Url.Action("SelectSlot", new {
                                                 patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
-                                                doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = Model.CurrentMonth,
+                                                doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, doctorSpecialtyCode = Model.DoctorSpecialtyCode, month = Model.CurrentMonth,
                                                 availabilityCode = slot.AvailabilityCode, slotDate = slot.Date.ToString("yyyy-MM-dd"), slotStartTime = slot.StartTime
                                             })"
                                             hx-target="#wizard-body"
@@ -257,9 +265,9 @@ else
                         type="button"
                         hx-get="@Url.Action("SetConsultationType", new {
                             patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
-                            doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = Model.CurrentMonth,
+                            doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, doctorSpecialtyCode = Model.DoctorSpecialtyCode, month = Model.CurrentMonth,
                             availabilityCode = Model.AvailabilityCode, slotDate = Model.SlotDate?.ToString("yyyy-MM-dd"), slotStartTime = Model.SlotStartTime,
-                            consultationTypeCode = ct.Code, isPaid = Model.IsPaid
+                            consultationTypeCode = ct.Code, paymentMode = Model.PaymentMode, insuranceCode = Model.InsuranceCode
                         })"
                         hx-target="#wizard-body"
                         hx-swap="innerHTML"
@@ -274,43 +282,88 @@ else
             </div>
         </div>
 
+        @{
+            var wizardPaymentModeUrl = (string mode) => Url.Action("SetPaymentMode", new {
+                patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
+                doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, doctorSpecialtyCode = Model.DoctorSpecialtyCode, month = Model.CurrentMonth,
+                availabilityCode = Model.AvailabilityCode, slotDate = Model.SlotDate?.ToString("yyyy-MM-dd"), slotStartTime = Model.SlotStartTime,
+                consultationTypeCode = Model.ConsultationTypeCode, paymentMode = mode, insuranceCode = Model.InsuranceCode
+            });
+            var wizardOptionBase = "cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition-colors";
+            var wizardOptionActive = "border-teal-500 bg-teal-50 text-teal-700 dark:border-teal-600 dark:bg-teal-900/30 dark:text-teal-300";
+            var wizardOptionInactive = "border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800";
+        }
         <div>
-            <p class="mb-2.5 text-sm font-semibold text-stone-700 dark:text-stone-300">Estado de pago</p>
-            <div class="flex gap-2">
-                <button
-                    type="button"
-                    hx-get="@Url.Action("SetPaymentStatus", new {
-                        patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
-                        doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = Model.CurrentMonth,
-                        availabilityCode = Model.AvailabilityCode, slotDate = Model.SlotDate?.ToString("yyyy-MM-dd"), slotStartTime = Model.SlotStartTime,
-                        consultationTypeCode = Model.ConsultationTypeCode, isPaid = false
-                    })"
-                    hx-target="#wizard-body"
-                    hx-swap="innerHTML"
-                    class="cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition-colors
-                           @(!Model.IsPaid
-                               ? "border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-600 dark:bg-amber-900/30 dark:text-amber-300"
-                               : "border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800")"
-                >
-                    Pendiente de pago
-                </button>
-                <button
-                    type="button"
-                    hx-get="@Url.Action("SetPaymentStatus", new {
-                        patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
-                        doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = Model.CurrentMonth,
-                        availabilityCode = Model.AvailabilityCode, slotDate = Model.SlotDate?.ToString("yyyy-MM-dd"), slotStartTime = Model.SlotStartTime,
-                        consultationTypeCode = Model.ConsultationTypeCode, isPaid = true
-                    })"
-                    hx-target="#wizard-body"
-                    hx-swap="innerHTML"
-                    class="cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition-colors
-                           @(Model.IsPaid
-                               ? "border-teal-500 bg-teal-50 text-teal-700 dark:border-teal-600 dark:bg-teal-900/30 dark:text-teal-300"
-                               : "border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800")"
-                >
-                    Pagado
-                </button>
+            <p class="mb-2.5 text-sm font-semibold text-stone-700 dark:text-stone-300">Forma de pago</p>
+            <div class="space-y-3">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" hx-get="@wizardPaymentModeUrl("insurance")" hx-target="#wizard-body" hx-swap="innerHTML"
+                            class="@wizardOptionBase @(Model.PaymentMode == "insurance" ? wizardOptionActive : wizardOptionInactive)">
+                        Seguro
+                    </button>
+                    <button type="button" hx-get="@wizardPaymentModeUrl("particular")" hx-target="#wizard-body" hx-swap="innerHTML"
+                            class="@wizardOptionBase @(Model.PaymentMode == "particular" ? wizardOptionActive : wizardOptionInactive)">
+                        Particular
+                    </button>
+                    <button type="button" hx-get="@wizardPaymentModeUrl("later")" hx-target="#wizard-body" hx-swap="innerHTML"
+                            class="@wizardOptionBase @(Model.PaymentMode == "later" ? wizardOptionActive : wizardOptionInactive)">
+                        Pagar después
+                    </button>
+                </div>
+
+                @if (Model.PaymentMode == "insurance")
+                {
+                    <select
+                        hx-get="@Url.Action("SetInsurance", new {
+                            patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
+                            doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, doctorSpecialtyCode = Model.DoctorSpecialtyCode, month = Model.CurrentMonth,
+                            availabilityCode = Model.AvailabilityCode, slotDate = Model.SlotDate?.ToString("yyyy-MM-dd"), slotStartTime = Model.SlotStartTime,
+                            consultationTypeCode = Model.ConsultationTypeCode
+                        })"
+                        hx-trigger="change"
+                        hx-target="#wizard-body"
+                        hx-swap="innerHTML"
+                        name="insuranceCode"
+                        class="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900
+                               transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20
+                               dark:border-stone-700 dark:bg-stone-900 dark:text-stone-50"
+                    >
+                        <option value="" selected="@(Model.InsuranceCode is null)">— Seleccionar seguro —</option>
+                        @foreach (var insurance in Model.Insurances)
+                        {
+                            <option value="@insurance.Code" selected="@(insurance.Code == Model.InsuranceCode)">@insurance.Name</option>
+                        }
+                    </select>
+                }
+
+                @if (Model.ShowBreakdown)
+                {
+                    var basePrice = Model.BasePrice!.Value;
+                    var coveredAmount = Model.CoveredAmount!.Value;
+                    var patientAmount = Model.PatientAmount!.Value;
+                    <div class="space-y-1 rounded-lg bg-stone-50 p-3 text-sm dark:bg-stone-800/50">
+                        <div class="flex justify-between text-stone-600 dark:text-stone-400">
+                            <span>Precio base</span>
+                            <span>S/ @basePrice.ToString("F2")</span>
+                        </div>
+                        <div class="flex justify-between text-stone-600 dark:text-stone-400">
+                            <span>Cobertura</span>
+                            <span>@Model.CoveragePercentage%</span>
+                        </div>
+                        <div class="flex justify-between text-stone-600 dark:text-stone-400">
+                            <span>Seguro cubre</span>
+                            <span>S/ @coveredAmount.ToString("F2")</span>
+                        </div>
+                        <div class="flex justify-between border-t border-stone-200 pt-1 font-semibold text-stone-900 dark:border-stone-700 dark:text-stone-50">
+                            <span>Paciente paga</span>
+                            <span>S/ @patientAmount.ToString("F2")</span>
+                        </div>
+                    </div>
+                }
+                else if (Model.PriceUnknown)
+                {
+                    <p class="text-sm text-stone-400">El monto se calculará al confirmar el pago.</p>
+                }
             </div>
         </div>
 
@@ -340,9 +393,9 @@ else
                 hx-get="@Url.Action("Back", new {
                     step = Model.Step,
                     patientCode = Model.PatientCode, patientDisplayName = Model.PatientDisplayName,
-                    doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, month = Model.CurrentMonth,
+                    doctorCode = Model.DoctorCode, doctorDisplayName = Model.DoctorDisplayName, doctorSpecialtyCode = Model.DoctorSpecialtyCode, month = Model.CurrentMonth,
                     availabilityCode = Model.AvailabilityCode, slotDate = Model.SlotDate?.ToString("yyyy-MM-dd"), slotStartTime = Model.SlotStartTime,
-                    consultationTypeCode = Model.ConsultationTypeCode, isPaid = Model.IsPaid
+                    consultationTypeCode = Model.ConsultationTypeCode, paymentMode = Model.PaymentMode, insuranceCode = Model.InsuranceCode
                 })"
                 hx-target="#wizard-body"
                 hx-swap="innerHTML"

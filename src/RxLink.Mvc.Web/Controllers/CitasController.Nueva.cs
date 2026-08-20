@@ -45,7 +45,8 @@ public sealed partial class CitasController
     }
 
     [HttpGet("nueva/select-doctor")]
-    public async Task<IActionResult> SelectDoctor(Guid patientCode, string patientDisplayName, Guid doctorCode, string doctorDisplayName, string? month)
+    public async Task<IActionResult> SelectDoctor(
+        Guid patientCode, string patientDisplayName, Guid doctorCode, string doctorDisplayName, Guid? doctorSpecialtyCode, string? month)
     {
         var model = new BookAppointmentViewModel
         {
@@ -54,6 +55,7 @@ public sealed partial class CitasController
             PatientDisplayName = patientDisplayName,
             DoctorCode = doctorCode,
             DoctorDisplayName = doctorDisplayName,
+            DoctorSpecialtyCode = doctorSpecialtyCode,
             CurrentMonth = string.IsNullOrWhiteSpace(month) ? ThisMonth() : month,
         };
         await LoadSlotsAsync(model);
@@ -68,7 +70,8 @@ public sealed partial class CitasController
     }
 
     [HttpGet("nueva/month")]
-    public async Task<IActionResult> ChangeMonth(Guid patientCode, string patientDisplayName, Guid doctorCode, string doctorDisplayName, string month)
+    public async Task<IActionResult> ChangeMonth(
+        Guid patientCode, string patientDisplayName, Guid doctorCode, string doctorDisplayName, Guid? doctorSpecialtyCode, string month)
     {
         var model = new BookAppointmentViewModel
         {
@@ -77,6 +80,7 @@ public sealed partial class CitasController
             PatientDisplayName = patientDisplayName,
             DoctorCode = doctorCode,
             DoctorDisplayName = doctorDisplayName,
+            DoctorSpecialtyCode = doctorSpecialtyCode,
             CurrentMonth = month,
         };
         await LoadSlotsAsync(model);
@@ -86,7 +90,7 @@ public sealed partial class CitasController
     [HttpGet("nueva/select-slot")]
     public async Task<IActionResult> SelectSlot(
         Guid patientCode, string patientDisplayName,
-        Guid doctorCode, string doctorDisplayName, string month,
+        Guid doctorCode, string doctorDisplayName, Guid? doctorSpecialtyCode, string month,
         Guid availabilityCode, string slotDate, string slotStartTime)
     {
         var model = new BookAppointmentViewModel
@@ -96,21 +100,22 @@ public sealed partial class CitasController
             PatientDisplayName = patientDisplayName,
             DoctorCode = doctorCode,
             DoctorDisplayName = doctorDisplayName,
+            DoctorSpecialtyCode = doctorSpecialtyCode,
             CurrentMonth = month,
             AvailabilityCode = availabilityCode,
             SlotDate = DateOnly.TryParse(slotDate, out var d) ? d : null,
             SlotStartTime = slotStartTime,
         };
-        await LoadConsultationTypesAsync(model);
+        await LoadPaymentContextAsync(model);
         return PartialView("_WizardBody", model);
     }
 
     [HttpGet("nueva/consultation-type")]
     public async Task<IActionResult> SetConsultationType(
         Guid patientCode, string patientDisplayName,
-        Guid doctorCode, string doctorDisplayName, string month,
+        Guid doctorCode, string doctorDisplayName, Guid? doctorSpecialtyCode, string month,
         Guid availabilityCode, string slotDate, string slotStartTime,
-        Guid consultationTypeCode, bool isPaid)
+        Guid consultationTypeCode, string paymentMode, Guid? insuranceCode)
     {
         var model = new BookAppointmentViewModel
         {
@@ -119,23 +124,26 @@ public sealed partial class CitasController
             PatientDisplayName = patientDisplayName,
             DoctorCode = doctorCode,
             DoctorDisplayName = doctorDisplayName,
+            DoctorSpecialtyCode = doctorSpecialtyCode,
             CurrentMonth = month,
             AvailabilityCode = availabilityCode,
             SlotDate = DateOnly.TryParse(slotDate, out var d) ? d : null,
             SlotStartTime = slotStartTime,
             ConsultationTypeCode = consultationTypeCode,
-            IsPaid = isPaid,
+            PaymentMode = paymentMode,
+            InsuranceCode = insuranceCode,
         };
-        await LoadConsultationTypesAsync(model);
+        await LoadPaymentContextAsync(model);
         return PartialView("_WizardBody", model);
     }
 
-    [HttpGet("nueva/payment-status")]
-    public async Task<IActionResult> SetPaymentStatus(
+    /// <summary>Destino htmx de los botones Seguro/Particular/Pagar después (ver PaymentMethodPicker.svelte selectMode).</summary>
+    [HttpGet("nueva/payment-mode")]
+    public async Task<IActionResult> SetPaymentMode(
         Guid patientCode, string patientDisplayName,
-        Guid doctorCode, string doctorDisplayName, string month,
+        Guid doctorCode, string doctorDisplayName, Guid? doctorSpecialtyCode, string month,
         Guid availabilityCode, string slotDate, string slotStartTime,
-        Guid consultationTypeCode, bool isPaid)
+        Guid consultationTypeCode, string paymentMode, Guid? insuranceCode)
     {
         var model = new BookAppointmentViewModel
         {
@@ -144,14 +152,44 @@ public sealed partial class CitasController
             PatientDisplayName = patientDisplayName,
             DoctorCode = doctorCode,
             DoctorDisplayName = doctorDisplayName,
+            DoctorSpecialtyCode = doctorSpecialtyCode,
             CurrentMonth = month,
             AvailabilityCode = availabilityCode,
             SlotDate = DateOnly.TryParse(slotDate, out var d) ? d : null,
             SlotStartTime = slotStartTime,
             ConsultationTypeCode = consultationTypeCode,
-            IsPaid = isPaid,
+            PaymentMode = paymentMode,
+            InsuranceCode = paymentMode == "insurance" ? insuranceCode : null,
         };
-        await LoadConsultationTypesAsync(model);
+        await LoadPaymentContextAsync(model);
+        return PartialView("_WizardBody", model);
+    }
+
+    /// <summary>Destino htmx del selector de seguro (ver PaymentMethodPicker.svelte's SearchSelect onchange).</summary>
+    [HttpGet("nueva/insurance")]
+    public async Task<IActionResult> SetInsurance(
+        Guid patientCode, string patientDisplayName,
+        Guid doctorCode, string doctorDisplayName, Guid? doctorSpecialtyCode, string month,
+        Guid availabilityCode, string slotDate, string slotStartTime,
+        Guid consultationTypeCode, Guid? insuranceCode)
+    {
+        var model = new BookAppointmentViewModel
+        {
+            Step = 3,
+            PatientCode = patientCode,
+            PatientDisplayName = patientDisplayName,
+            DoctorCode = doctorCode,
+            DoctorDisplayName = doctorDisplayName,
+            DoctorSpecialtyCode = doctorSpecialtyCode,
+            CurrentMonth = month,
+            AvailabilityCode = availabilityCode,
+            SlotDate = DateOnly.TryParse(slotDate, out var d) ? d : null,
+            SlotStartTime = slotStartTime,
+            ConsultationTypeCode = consultationTypeCode,
+            PaymentMode = "insurance",
+            InsuranceCode = insuranceCode,
+        };
+        await LoadPaymentContextAsync(model);
         return PartialView("_WizardBody", model);
     }
 
@@ -160,9 +198,9 @@ public sealed partial class CitasController
     public async Task<IActionResult> Back(
         int step,
         Guid? patientCode, string? patientDisplayName,
-        Guid? doctorCode, string? doctorDisplayName, string? month,
+        Guid? doctorCode, string? doctorDisplayName, Guid? doctorSpecialtyCode, string? month,
         Guid? availabilityCode, string? slotDate, string? slotStartTime,
-        Guid? consultationTypeCode, bool isPaid)
+        Guid? consultationTypeCode, string paymentMode, Guid? insuranceCode)
     {
         var model = new BookAppointmentViewModel
         {
@@ -171,12 +209,14 @@ public sealed partial class CitasController
             PatientDisplayName = patientDisplayName,
             DoctorCode = doctorCode,
             DoctorDisplayName = doctorDisplayName,
+            DoctorSpecialtyCode = doctorSpecialtyCode,
             CurrentMonth = string.IsNullOrWhiteSpace(month) ? ThisMonth() : month,
             AvailabilityCode = availabilityCode,
             SlotDate = DateOnly.TryParse(slotDate, out var d) ? d : null,
             SlotStartTime = slotStartTime,
             ConsultationTypeCode = consultationTypeCode,
-            IsPaid = isPaid,
+            PaymentMode = paymentMode,
+            InsuranceCode = insuranceCode,
         };
 
         if (step == 3)
@@ -222,20 +262,24 @@ public sealed partial class CitasController
                 form.Step = 3;
             }
 
-            await LoadConsultationTypesAsync(form);
+            await LoadPaymentContextAsync(form);
             return View("Nueva", form);
         }
 
         try
         {
             await _appointmentApiClient.AdminCreateAsync(new AdminCreateAppointmentRequestBody(
-                form.PatientCode!.Value, form.AvailabilityCode!.Value, form.ConsultationTypeCode!.Value, form.IsPaid));
+                form.PatientCode!.Value,
+                form.AvailabilityCode!.Value,
+                form.ConsultationTypeCode!.Value,
+                PayNow: form.PaymentMode != "later",
+                InsuranceCode: form.PaymentMode == "insurance" ? form.InsuranceCode : null));
         }
         catch (ApiClientException ex)
         {
             form.Step = 3;
             form.Error = ex.Message;
-            await LoadConsultationTypesAsync(form);
+            await LoadPaymentContextAsync(form);
             return View("Nueva", form);
         }
 
@@ -266,11 +310,13 @@ public sealed partial class CitasController
         }
     }
 
-    private async Task LoadConsultationTypesAsync(BookAppointmentViewModel model)
+    private async Task LoadPaymentContextAsync(BookAppointmentViewModel model)
     {
         var lookups = await _lookupsApiClient.GetAppointmentLookupsAsync();
         model.ConsultationTypes = lookups.ConsultationTypes;
         model.ConsultationTypeCode ??= lookups.ConsultationTypes.FirstOrDefault()?.Code;
+        model.Insurances = lookups.Insurances;
+        model.SpecialtyPricing = lookups.Specialties;
     }
 
     private static bool IsFutureSlot(DateOnly date, string startTime)

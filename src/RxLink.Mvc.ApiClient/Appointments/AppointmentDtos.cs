@@ -15,7 +15,11 @@ public sealed record AppointmentResponse(
     DateTimeOffset ScheduledAt,
     string Date,
     string Time,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? InsuranceName,
+    decimal? CoveragePercentage,
+    decimal? BaseAmount,
+    decimal? PatientAmount);
 
 public sealed record AppointmentPageResponse(
     AppointmentResponse[] Items,
@@ -27,4 +31,8 @@ public sealed record AdminCreateAppointmentRequestBody(
     Guid PatientCode,
     Guid AvailabilityCode,
     Guid ConsultationTypeCode,
-    bool IsPaid);
+    bool PayNow,
+    Guid? InsuranceCode);
+
+/// <summary>Null InsuranceCode means "particular" (no insurance).</summary>
+public sealed record ConfirmPaymentRequestBody(Guid? InsuranceCode);

@@ -5,6 +5,7 @@ using RxLink.Mvc.ApiClient.Appointments;
 using RxLink.Mvc.ApiClient.Auth;
 using RxLink.Mvc.ApiClient.Availability;
 using RxLink.Mvc.ApiClient.Diagnostics;
+using RxLink.Mvc.ApiClient.Insurances;
 using RxLink.Mvc.ApiClient.Lookups;
 using RxLink.Mvc.ApiClient.Medications;
 using RxLink.Mvc.ApiClient.Navigation;
@@ -45,6 +46,9 @@ public static class ServiceCollectionExtensions
             .AddHttpMessageHandler<AuthTokenHandler>();
 
         services.AddHttpClient<ISpecialtyApiClient, SpecialtyApiClient>(client => client.BaseAddress = new Uri(baseUrl))
+            .AddHttpMessageHandler<AuthTokenHandler>();
+
+        services.AddHttpClient<IInsuranceApiClient, InsuranceApiClient>(client => client.BaseAddress = new Uri(baseUrl))
             .AddHttpMessageHandler<AuthTokenHandler>();
 
         services.AddHttpClient<IAppointmentApiClient, AppointmentApiClient>(client => client.BaseAddress = new Uri(baseUrl))
